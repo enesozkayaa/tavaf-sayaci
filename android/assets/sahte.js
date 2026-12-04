@@ -99,7 +99,7 @@
   }
 
   let aktif = null, deneme = false, sonBiten = null, izle = null;
-  const ses = metin => { try { const u = new SpeechSynthesisUtterance(metin); u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch { } };
+  const ses = metin => { try { const u = new SpeechSynthesisUtterance(metin.replace(/şavt/g, 'şaft')); u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch { } };
   const SIRA = ['', 'Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci', 'Altıncı', 'Yedinci', 'Sekizinci', 'Dokuzuncu'];
   function konumGeldi(t, la, lo, h) {
     if (!aktif) return;

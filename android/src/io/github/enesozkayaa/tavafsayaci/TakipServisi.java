@@ -169,9 +169,15 @@ public class TakipServisi extends Service implements LocationListener {
         if (a.getBoolean("titresim", true)) titret(n >= 7 ? new long[] { 0, 600, 200, 600, 200, 900 } : new long[] { 0, 350, 150, 350 });
         if (a.getBoolean("zil", false)) zil(n >= 7);
         if (a.getBoolean("sesli", true) && sesHazir) {
-            final String m = metin;
+            // Konuşma motoru "şavt"ı harf harf okuyor (şe a ve te); okunuşu aynı olan "şaft" yazıyoruz.
+            final String m = okunus(metin);
             ana.postDelayed(() -> ses.speak(m, TextToSpeech.QUEUE_FLUSH, null, "savt" + n), a.getBoolean("zil", false) ? 700 : 0);
         }
+    }
+
+    /** Sesli okuma için yazımı okunuşa çevirir (ekrandaki yazı değişmez). */
+    static String okunus(String metin) {
+        return metin.replace("şavt", "şaft").replace("Sa'y", "Say").replace("Safâ", "Safa");
     }
 
     void titret(long[] desen) {
