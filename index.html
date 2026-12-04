@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tavaf Sayacı - Android uygulaması</title>
+  <meta name="description" content="Tavaf ve sa'y şavtlarını GPS ile sayan, yürüdüğün yolu kaydeden Android uygulaması.">
+  <link rel="icon" href="ikon.png">
+  <meta name="theme-color" content="#e9dfc9">
+  <style>
+    :root { --kum: #e9dfc9; --kum2: #d8c8a4; --kahve: #8a6a3b; --koyu: #3b3324; --soluk: #7a6f5c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--koyu); background: #f6f1e6; line-height: 1.5; }
+    main { max-width: 620px; margin: 0 auto; padding: 24px 16px 40px; }
+    header { text-align: center; }
+    header img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 8px 24px #8a6a3b44; }
+    h1 { margin: 12px 0 4px; color: var(--kahve); font-size: 30px; }
+    header p { margin: 0; color: var(--soluk); }
+    .indir { display: block; margin: 22px auto 6px; max-width: 360px; text-align: center; padding: 16px; border-radius: 16px; background: linear-gradient(#a3814d, var(--kahve)); color: #fff; font-weight: 800; font-size: 19px; text-decoration: none; box-shadow: 0 4px 0 #5e4523; }
+    .kucuk { text-align: center; font-size: 13.5px; color: var(--soluk); }
+    .kutu { background: #fdfbf6; border: 1px solid var(--kum); border-radius: 16px; padding: 14px 16px; margin-top: 16px; }
+    .kutu h2 { margin: 0 0 6px; font-size: 18px; color: var(--kahve); }
+    ol, ul { padding-left: 22px; margin: 6px 0; }
+    li { margin: 4px 0; }
+    .uyari { background: #fff4e0; border-color: #f0c987; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="ikon.png" alt="Tavaf Sayacı ikonu">
+    <h1>Tavaf Sayacı</h1>
+    <p>Tavaf ve sa'y şavtlarını telefon saysın, sen ibadetine odaklan.</p>
+  </header>
+
+  <a class="indir" href="tavaf-sayaci.apk" download>⬇️ Android için indir (APK)</a>
+  <p class="kucuk" id="surum">Sürüm 1.0 · yaklaşık 150 KB · sadece Android</p>
+
+  <div class="kutu">
+    <h2>Ne yapar?</h2>
+    <ul>
+      <li>🕋 <b>Tavaf:</b> Hacerülesved hizasını her geçişinde bir şavt sayar, 7'de haber verir.</li>
+      <li>⛰️ <b>Sa'y:</b> Safâ ile Merve arasındaki her varışı sayar (7. şavt Merve'de biter).</li>
+      <li>📳 Titreşim, sesli sayı ("Üçüncü şavt tamamlandı") ya da hafif zil — hangisini istersen.</li>
+      <li>🗺️ Yürüdüğün yolu haritaya çizer ve kaydeder; şüphe edersen sonradan izleyip kontrol edersin.</li>
+      <li>🔒 Ekran kapalıyken, telefon cebindeyken de sayar. Kayıtlar yalnızca telefonunda kalır.</li>
+    </ul>
+  </div>
+
+  <div class="kutu">
+    <h2>Nasıl kurulur?</h2>
+    <ol>
+      <li>Yukarıdaki düğmeye bas, dosya inince aç.</li>
+      <li>Telefon "bilinmeyen kaynaklardan yükleme" izni isterse <b>Ayarlar → Bu kaynaktan izin ver</b>'i aç, geri dön.</li>
+      <li><b>Yükle</b>'ye bas. Play Koruma uyarı verirse <b>Yine de yükle</b> de (uygulama Play Store'da olmadığı için çıkar).</li>
+      <li>Uygulamayı açınca konum iznini ver.</li>
+      <li><b>Önemli:</b> Uygulama ayarlarından <b>Pil → Kısıtlama yok</b> seç; yoksa bazı telefonlar arka planda sayımı durdurabilir.</li>
+    </ol>
+  </div>
+
+  <div class="kutu uyari">
+    <h2>⚠️ Bilmen gerekenler</h2>
+    <ul>
+      <li>GPS, Kâbe'nin hemen dibinde ve kapalı katlarda birkaç metre şaşabilir. Biraz geniş daireden ve üst katlarda sayım daha güvenilirdir.</li>
+      <li>Telefon yanılırsa uygulamadaki <b>+1 / −1</b> ile düzeltebilirsin.</li>
+      <li>Hanefî'de şavt sayısında şüphe edersen <b>az olan sayıyı</b> esas alıp tamamlarsın; uygulama sadece yardımcıdır.</li>
+      <li>Umreden önce uygulamadaki <b>🧪 Deneme</b> ile nasıl saydığını evde görebilirsin.</li>
+    </ul>
+  </div>
+</main>
+<script>
+  fetch('surum.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
+    document.getElementById('surum').textContent = `Sürüm ${s.surum} · yaklaşık 150 KB · sadece Android`;
+  }).catch(() => {});
+</script>
+</body>
+</html>

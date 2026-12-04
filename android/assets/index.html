@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Tavaf Sayacı</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ================= ANA SAYFA ================= -->
+  <section class="ekran" id="e-ana">
+    <header class="ust">
+      <img src="ikon.png" alt="" class="logo">
+      <div>
+        <h1>Tavaf Sayacı</h1>
+        <p>Şavtlarını telefon saysın, sen ibadetine odaklan.</p>
+      </div>
+    </header>
+    <div id="izinKutu" class="kutu uyari" hidden>
+      <b>📍 Konum izni gerekli</b>
+      <p>Şavtları sayabilmek için uygulamanın konumunu bilmesi gerekiyor. Konum yalnızca telefonda kalır.</p>
+      <button id="btnIzin" class="ana-dugme kucuk">İzin ver</button>
+    </div>
+    <div id="gpsKutu" class="kutu uyari" hidden>
+      <b>🛰️ Konum (GPS) kapalı</b>
+      <p>Telefonun konum ayarını aç.</p>
+      <button id="btnGps" class="ana-dugme kucuk">Konum ayarını aç</button>
+    </div>
+    <button class="buyuk-kart" data-basla="tavaf">
+      <span class="kart-ikon">🕋</span>
+      <span><b>Tavafa başla</b><small>Hacerülesved hizasından başla, Kâbe solunda kalsın. Hizayı her geçişinde bir şavt sayılır.</small></span>
+    </button>
+    <button class="buyuk-kart" data-basla="say">
+      <span class="kart-ikon">⛰️</span>
+      <span><b>Sa'ye başla</b><small>Safâ'dan başla. Safâ'dan Merve'ye 1, Merve'den Safâ'ya 2… 7. şavt Merve'de biter.</small></span>
+    </button>
+    <div class="satir-dugmeler">
+      <button id="btnKayitlar">📜 Kayıtlarım</button>
+      <button id="btnDeneme">🧪 Deneme</button>
+      <button id="btnAyarlar">⚙️ Ayarlar</button>
+    </div>
+    <details class="kutu bilgi">
+      <summary>📖 Nasıl kullanılır?</summary>
+      <ol>
+        <li>Mescide girmeden önce uygulamayı aç, <b>Tavafa başla</b>'ya dokun. Telefonu cebine koyabilirsin; ekran kapalıyken de sayar.</li>
+        <li>Hacerülesved hizasını geçtiğin an sayım başlar. Hizayı her geçişinde telefon titrer ve kaçıncı şavt olduğunu söyler.</li>
+        <li>7. şavtta uzun titreşimle haber verir. Bildirim çubuğunda da sayı görünür.</li>
+        <li>GPS yanılırsa <b>+1 / −1</b> ile düzeltebilirsin. Geçtiğin yollar haritada çizilir; sonradan <b>Kayıtlarım</b>'dan izleyebilirsin.</li>
+      </ol>
+      <p class="not">Kâbe'nin hemen dibinde ve kapalı yerlerde GPS daha çok şaşar. Üst katlarda ve biraz geniş daireden tavafta sayım çok daha güvenilirdir. Hanefî'de sayıda şüphe edersen <b>az olan sayıyı</b> esas al.</p>
+    </details>
+  </section>
+
+  <!-- ================= SAYIM ================= -->
+  <section class="ekran" id="e-sayim" hidden>
+    <header class="sayim-ust">
+      <b id="sayimAd">Tavaf</b>
+      <span id="denemeEtiket" class="etiket" hidden>DENEME</span>
+      <span id="gpsEtiket" class="etiket">GPS …</span>
+    </header>
+    <div id="halka">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="88" class="halka-zemin"/>
+        <circle cx="100" cy="100" r="88" class="halka-dolu" id="halkaDolu"/>
+      </svg>
+      <div class="halka-ic">
+        <b id="sayi">0</b>
+        <span>/ 7</span>
+      </div>
+    </div>
+    <p id="durumYazi" class="durum-yazi">GPS bekleniyor…</p>
+    <p id="uyariYazi" class="uyari-yazi" hidden></p>
+    <div id="bittiKutu" class="kutu basari" hidden></div>
+    <div class="duzelt">
+      <button id="btnEksi" aria-label="Bir eksik">−1</button>
+      <button id="btnHiza">🎯 Hizadayım, buradan say</button>
+      <button id="btnArti" aria-label="Bir fazla">+1</button>
+    </div>
+    <div class="harita-kutu">
+      <canvas id="harita"></canvas>
+      <div class="harita-dugmeler">
+        <button id="btnOrtala" aria-label="Konumuma git">◎</button>
+      </div>
+    </div>
+    <div class="alt-dugmeler">
+      <button id="btnKilit" class="ikinci">🔒 Kilitle (cep)</button>
+      <button id="btnBitir" class="tehlike">⏹ Bitir</button>
+    </div>
+  </section>
+
+  <!-- ================= KAYITLAR ================= -->
+  <section class="ekran" id="e-kayitlar" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri">←</button><h2>📜 Kayıtlarım</h2></header>
+    <ul id="kayitListe"></ul>
+  </section>
+
+  <!-- ================= KAYIT DETAY ================= -->
+  <section class="ekran" id="e-kayit" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri">←</button><h2 id="kayitBaslik">Kayıt</h2></header>
+    <div class="harita-kutu buyuk"><canvas id="harita2"></canvas></div>
+    <div class="kutu">
+      <div class="oynat">
+        <button id="btnOynat" aria-label="Oynat">▶</button>
+        <input type="range" id="zamanCubuk" min="0" max="1000" value="1000" aria-label="Zaman">
+      </div>
+      <p id="zamanYazi" class="not"></p>
+    </div>
+    <div class="kutu"><h3>Şavtlar</h3><ul id="savtListe"></ul></div>
+    <button id="btnKayitSil" class="tehlike tam">🗑️ Bu kaydı sil</button>
+  </section>
+
+  <!-- ================= AYARLAR ================= -->
+  <section class="ekran" id="e-ayarlar" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri">←</button><h2>⚙️ Ayarlar</h2></header>
+    <div class="kutu">
+      <h3>Her şavt bitince</h3>
+      <label class="anahtar-satir"><span>📳 Titreşim</span><input type="checkbox" id="aTitresim"></label>
+      <label class="anahtar-satir"><span>🗣️ Sesli sayı ("Üçüncü şavt tamamlandı")</span><input type="checkbox" id="aSesli"></label>
+      <label class="anahtar-satir"><span>🔔 Hafif zil</span><input type="checkbox" id="aZil"></label>
+      <button id="btnDene" class="ikinci tam">Dene</button>
+      <p class="not">Sesli sayı için telefonda Türkçe metin okuma (Google konuşma hizmetleri) yüklü olmalı. Kulaklık takılıysa ses kulaklıktan gelir.</p>
+    </div>
+    <div class="kutu">
+      <h3>Ekran</h3>
+      <label class="anahtar-satir"><span>💡 Sayım sırasında ekran açık kalsın</span><input type="checkbox" id="aEkran"></label>
+      <p class="not">Gerek yok: ekran kapalıyken de sayar. Ekranı sürekli görmek istersen aç.</p>
+    </div>
+    <div class="kutu">
+      <h3>⚠️ Pil tasarrufu</h3>
+      <p class="not">Bazı telefonlar (Xiaomi, Huawei, Oppo, Samsung) pil tasarrufu için arka plandaki uygulamaları kapatabilir. Umreden önce uygulama ayarlarından <b>Pil → Kısıtlama yok</b> seç.</p>
+      <button id="btnUygulamaAyar" class="ikinci tam">Uygulama ayarlarını aç</button>
+    </div>
+    <p class="not orta" id="surumYazi"></p>
+  </section>
+
+  <!-- ================= DENEME ================= -->
+  <section class="ekran" id="e-deneme" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri">←</button><h2>🧪 Deneme modu</h2></header>
+    <div class="kutu">
+      <p>Umreden önce uygulamanın nasıl saydığını gör: Mekke'de yürüyormuş gibi yapay bir yol 10 kat hızlı oynatılır. Gerçek GPS kullanılmaz.</p>
+      <button class="ana-dugme" data-deneme="tavaf">🕋 Deneme tavafı</button>
+      <button class="ana-dugme" data-deneme="say">⛰️ Deneme sa'yi</button>
+      <label class="anahtar-satir"><span>GPS'i kötü gibi davransın (±12 m sapma)</span><input type="checkbox" id="dKotu"></label>
+    </div>
+  </section>
+
+  <!-- Kilit (cepteyken yanlış dokunmayı önler) -->
+  <div id="kilit" hidden>
+    <div class="kilit-ic">
+      <div class="kilit-ad" id="kilitAd">Tavaf</div>
+      <b id="kilitSayi">0</b>
+      <span>/ 7 şavt</span>
+      <button id="btnKilitAc">🔓 Açmak için basılı tut</button>
+    </div>
+  </div>
+
+  <div id="bildiri" hidden></div>
+
+  <script src="harita.js"></script>
+  <script src="sahte.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
