@@ -41,6 +41,6 @@ ls -la build/tavaf-sayaci.apk
 echo "APK HAZIR: build/tavaf-sayaci.apk ($SURUM_ADI)"
 # İndirme sayfası için kopyala (GitHub Pages: enesozkayaa.github.io/tavaf-sayaci/tavaf-sayaci.apk)
 cp build/tavaf-sayaci.apk tavaf-sayaci.apk
-cp android/assets/ikon.png ikon.png
+cp android/assets/ikon.png ikon.png; mkdir -p ikonlar; cp ikon.png ikonlar/ikon-512.png
 printf '{"surum":"%s","kod":%s}\n' "$SURUM_ADI" "$SURUM_KODU" > surum.json
 echo "Siteye kopyalandı: tavaf-sayaci.apk"
