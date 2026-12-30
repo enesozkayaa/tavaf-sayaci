@@ -18,6 +18,7 @@ class Harita {
     this.karolar = new Map();
     this.cizimler = () => {};
     this.takip = true; // konuma göre ortala
+    this.enAz = 14;    // en uzak yakınlık
     this.oy = 0.5;     // haritanın ortası ekranın neresinde (panellerin arasındaki boşluk)
     this._olaylar();
     new ResizeObserver(() => this.boyutla()).observe(tuval);
@@ -116,6 +117,17 @@ class Harita {
       });
     }
   }
+  // grubundan biri: kendi renginde nokta, üstünde adı
+  kisiCiz(g, lat, lon, renk, ad, soluk, ben) {
+    const [x, y] = this.ekrana(lat, lon), r = ben ? 8 : 10; if (x < -60 || y < -30 || x > this.w + 60 || y > this.h + 30) return; g.save(); g.globalAlpha = soluk ? 0.55 : 1;
+    g.fillStyle = ben ? '#fff' : renk; g.strokeStyle = ben ? renk : '#fff'; g.lineWidth = ben ? 5 : 3; g.shadowColor = '#000a'; g.shadowBlur = 5; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.shadowBlur = 0;
+    if (!ben) { g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 2; g.strokeStyle = '#0007'; g.strokeText([...ad][0].toLocaleUpperCase('tr'), x, y + 0.5); g.fillStyle = '#fff'; g.fillText([...ad][0].toLocaleUpperCase('tr'), x, y + 0.5); g.textBaseline = 'alphabetic'; } this.etiket(g, ad, x, y - r - 7); g.restore();
+  }
+  // hepsi sığacak biçimde ortala
+  sigdir(P) {
+    const X = P.map(p => this.piksel(p.lat, p.lon, 0)), a = [0, 1].map(i => Math.min(...X.map(p => p[i]))), b = [0, 1].map(i => Math.max(...X.map(p => p[i]))), z = Math.log2(Math.min((this.w - 110) / Math.max(1e-9, b[0] - a[0]), (this.h - 110) / Math.max(1e-9, b[1] - a[1])));
+    const y = (0.5 - (a[1] + b[1]) / 512) * 2 * Math.PI; this.takip = false; this.ortala(Math.atan(Math.sinh(y)) * 180 / Math.PI, (a[0] + b[0]) / 512 * 360 - 180, Math.max(3, Math.min(19, z)));
+  }
   etiket(g, yazi, x, y) {
     g.font = 'bold 13px system-ui, sans-serif'; g.textAlign = 'center';
     g.lineWidth = 4; g.strokeStyle = '#000a'; g.strokeText(yazi, x, y);
@@ -155,13 +167,13 @@ class Harita {
       } else if (dokunus.size === 2) {
         const [a, b] = [...dokunus.values()];
         const m = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (onceki) this.zoom = Math.max(14, Math.min(21, this.zoom + Math.log2(m / onceki)));
+        if (onceki) this.zoom = Math.max(this.enAz, Math.min(21, this.zoom + Math.log2(m / onceki)));
         onceki = m; this.ciz();
       }
     });
     const birak = e => { dokunus.delete(e.pointerId); onceki = null; };
     this.c.addEventListener('pointerup', birak);
     this.c.addEventListener('pointercancel', birak);
-    this.c.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.max(14, Math.min(21, this.zoom - e.deltaY / 300)); this.ciz(); }, { passive: false });
+    this.c.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.max(this.enAz, Math.min(21, this.zoom - e.deltaY / 300)); this.ciz(); }, { passive: false });
   }
 }

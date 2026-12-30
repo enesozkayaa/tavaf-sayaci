@@ -10,7 +10,7 @@ const sinir = (a, b, x) => Math.max(a, Math.min(b, x)), simge = ad => `<svg><use
 const AD = { tavaf: 'Tavaf', say: "Sa'y" }, GUVENLI = /[?&]guvenli=1/.test(location.search), TARAYICI = !!A.sahte;
 
 let depo = {}; try { depo = json(localStorage.getItem('gorunum')) || {}; } catch (e) { /* saklanamıyor */ }
-const gor = Object.assign({ kalite: 'oto', kisi: true, ben: 'er', tema: 'oto', ar: true, ok: true, an: true, boy: 1, bakis: 'kabe', cekmece: 'yarim', saat: 'simdi' }, depo);
+const gor = Object.assign({ kalite: 'oto', kisi: true, ben: 'er', tema: 'oto', ar: true, ok: true, an: true, boy: 1, bakis: 'kabe', cekmece: 'yarim', saat: 'simdi', dost: true }, depo);
 const gorYaz = () => { try { localStorage.setItem('gorunum', JSON.stringify(gor)); } catch (e) { /* saklanamıyor */ } };
 let ayar = json(A.ayarlar()) || {}, ekran = 'e-ana', bekleyenTur = null; const durumAl = () => json(A.durum()) || {};
 
@@ -18,8 +18,8 @@ let ayar = json(A.ayarlar()) || {}, ekran = 'e-ana', bekleyenTur = null; const d
 function goster(id) {
   $$('.ekran').forEach(e => e.hidden = e.id !== id); ekran = id; $('#' + id).scrollTop = 0; const s = id === 'e-sayim';
   if (s) { sayimDur(); sayimYenile(); if (ekran === id) sayimZ = setInterval(sayimYenile, oynatici() ? 200 : 700); } else sayimDur(); if (ekran !== id) return;
-  A.ekranAcik(s && (!!ayar.ekranAcik || !!oynatici())); A.donebilir(s); if (s) bakisKur(); else A.yonDur();
-  if (id === 'e-ana') anaYenile(); if (id === 'e-kayitlar') kayitlariGoster(); if (id === 'e-ayarlar') ayarlariGoster(); if (id === 'e-dualar') dualariGoster(); if (id === 'e-rehber') rehberGoster(); if (id === 'e-deneme') denemeGoster(); if (id !== 'e-kayit') oynatDur();
+  A.ekranAcik(s ? !!ayar.ekranAcik || !!oynatici() || TARAYICI : id === 'e-arkadas'); A.donebilir(s); if (s) bakisKur(); else if (id === 'e-arkadas') A.yonBasla(); else A.yonDur();
+  if (id === 'e-ana') anaYenile(); if (id === 'e-kayitlar') kayitlariGoster(); if (id === 'e-ayarlar') ayarlariGoster(); if (id === 'e-dualar') dualariGoster(); if (id === 'e-rehber') rehberGoster(); if (id === 'e-deneme') denemeGoster(); if (id === 'e-arkadas') Arkadas.sayfa(); if (id !== 'e-kayit') oynatDur();
   sahneSec(); alanOlc();
 }
 const geriHedef = () => ekran === 'e-kayit' ? 'e-kayitlar' : durumAl().calisiyor || izleme ? 'e-sayim' : 'e-ana';
@@ -32,9 +32,9 @@ window.geriTusu = () => {      // true: uygulama kapanmasın
   if (ekran !== 'e-ana') { goster(geriHedef()); return true; } return false;
 };
 let uyanik = true;
-window.uyandi = () => { uyanik = true; ayar = json(A.ayarlar()) || ayar; if (ekran === 'e-ana') { if (durumAl().calisiyor) goster('e-sayim'); else anaYenile(); } else if (ekran === 'e-sayim') sayimYenile(); gorCalis(); };
+window.uyandi = () => { uyanik = true; ayar = json(A.ayarlar()) || ayar; if (ekran === 'e-ana') { if (durumAl().calisiyor) goster('e-sayim'); else anaYenile(); } else if (ekran === 'e-sayim') { sayimYenile(); bakisKur(); } else if (ekran === 'e-arkadas') A.yonBasla(); Arkadas.yenile(); gorCalis(); };
 window.uyudu = () => { uyanik = false; gorCalis(); };
-window.izinSonucu = () => { anaYenile(); if (bekleyenTur && A.izinVar()) { const t = bekleyenTur; bekleyenTur = null; baslat(t); } };
+window.izinSonucu = () => { anaYenile(); Arkadas.izinGeldi(); if (bekleyenTur && A.izinVar()) { const t = bekleyenTur; bekleyenTur = null; baslat(t); } };
 window.kenarDegisti = () => { const k = String(A.kenarlar()).split(',').map(Number), y = document.documentElement.style; if (k.length === 4 && k.some(x => x > 0)) ['--ust', '--sag', '--altk', '--sol'].forEach((ad, i) => y.setProperty(ad, k[i] + 'px')); requestAnimationFrame(alanOlc); };
 
 // ---------- Kısa bildirim, soru, büyük yazı ----------
@@ -53,7 +53,7 @@ async function gorAc() {
   if (gHal === 'yukleniyor' || canli()) return; try { kart = gor.kalite === 'kapali' || GUVENLI ? null : Goruntu.ekranKarti(); } catch (e) { kart = null; } if (!kart) return gorKapat();
   gHal = 'yukleniyor'; document.body.classList.remove('uc-yok'); const yz = $('#yukleniyor');
   try {
-    const eski = $('#sahne'), t = eski.cloneNode(); eski.replaceWith(t); G = new Goruntu(t, $('#perde')); G.koptu = () => { gorKapat(); bildir('Canlı görüntü kapandı, sayım sürüyor', 4000); }; G.kaliteDustu = k => { if (gor.kalite === 'oto') { gor.otoK = k; gorYaz(); } }; G.er = gor.ben !== 'kadin'; G.bakis = gor.bakis;
+    const eski = $('#sahne'), t = eski.cloneNode(); eski.replaceWith(t); G = new Goruntu(t, $('#perde')); G.koptu = () => { gorKapat(); bildir('Canlı görüntü kapandı, sayım sürüyor', 4000); }; G.kaliteDustu = k => { if (gor.kalite === 'oto') { gor.otoK = k; gorYaz(); } }; G.er = gor.ben !== 'kadin'; G.bakis = gor.bakis; G.herKare = dt => Arkadas.kare(dt);
     await Promise.all([document.fonts.load('700 40px Amiri'), document.fonts.load('400 40px Amiri')]).catch(() => { });
     await G.ac({ kalite: gor.kalite === 'oto' ? gor.otoK || Goruntu.tahmin(kart, A.bellek()) : gor.kalite, kisi: gor.kisi ? undefined : 0, ilerle: o => yz.textContent = `Görüntü hazırlanıyor %${Math.round(o * 100)}` });
     G.sabitKalite = gor.kalite !== 'oto'; gHal = 'hazir'; yz.textContent = ''; saatUygula(); haritaGoster(false); sahneSec(true); document.body.classList.add('uc-acik'); alanOlc(); if (ekran === 'e-sayim') bakisKur();
@@ -82,7 +82,8 @@ function temaUygula() { let gece; if (gor.tema !== 'oto') gece = gor.tema === 'k
 const mekkeSaati = () => { $('#mekke').textContent = 'Mekke\'de saat ' + new Date().toLocaleTimeString('tr-TR', { timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit' }); };
 function anaYenile() {
   mekkeSaati(); const d = durumAl(), k = [], ekle = (ad, yazi, ...d) => k.push(`<div class="panel"><b>${ad}</b><p>${yazi}</p><div class="yan">${d.map(([y, is, s = '']) => `<button class="dugme ${s}" data-is="${is}">${y}</button>`).join('')}</div></div>`);
-  if (d.izin === false) ekle('Konum izni gerekiyor', 'Sayım GPS ile yapılır. Konumun yalnızca bu telefonda kalır.', ['İzin ver', 'izin', 'altin']); else if (d.gpsAcik === false) ekle('Telefonun konumu kapalı', 'Sayım için konumu (GPS) aç.', ['Konum ayarını aç', 'gps', 'altin']);
+  if (d.izin === false) ekle('Konum izni gerekiyor', 'Sayım GPS ile yapılır. Sen bir grupla paylaşmadıkça konumun bu telefondan çıkmaz.', ['İzin ver', 'izin', 'altin']); else if (d.gpsAcik === false) ekle('Telefonun konumu kapalı', 'Sayım için konumu (GPS) aç.', ['Konum ayarını aç', 'gps', 'altin']);
+  Arkadas.kart(ekle);
   if (d.yarim) ekle(`Yarım kalan ${d.yarim.tur === 'say' ? "sa'y" : 'tavaf'}: ${d.yarim.savt}/7`, 'Sayım kapanmış. Kaldığın yerden sürdürebilirsin.', ['Devam et', 'devam', 'altin'], ['Bitir ve kaydet', 'yarimKapat']);
   if (d.sacBekliyor) ekle('Saçını kestirdin mi?', 'Umredeysen saçını tıraş edene ya da kısaltana kadar ihram yasakları sürer.', ['Kestirdim', 'sac', 'altin'], ['Yasakları gör', 'yasaklar']);
   if (gHal === 'kapali' && gor.kalite !== 'kapali') ekle('Canlı görüntü açılamadı', 'Sayaç, harita ve dualar çalışıyor.', ['Yeniden dene', 'gorAc']);
@@ -105,10 +106,10 @@ async function baslat(tur) {
 // ---------- Sayım ekranı ----------
 const telefon = { durum: durumAl, noktalar: n => json(A.noktalar(n)) || [] }, harita = new Harita($('#harita'));
 let kaynak = telefon, izci = null, iz = [], sd = {}, sBas = null, sayimZ = null, haritaAcik = false, denemeN = null, izleme = null, sacTamam = false, sonYesil = -1; const oynatici = () => denemeN || izleme;
-harita.cizimler = (g, h) => { h.yerleriCiz(g, sd.tur); h.izCiz(g, iz); };
+harita.cizimler = (g, h) => { h.yerleriCiz(g, sd.tur); h.izCiz(g, iz); Arkadas.haritaCiz(g, h); };
 const haritaBasla = tur => tur === 'say' ? harita.ortala((SAFA.lat + MERVE.lat) / 2, (SAFA.lon + MERVE.lon) / 2, 17.4) : harita.ortala(KABE.lat, KABE.lon, 18.6);
 $('#btnOrtala').onclick = () => { harita.takip = true; const s = iz[iz.length - 1]; if (s) harita.ortala(s[1], s[2]); else haritaBasla(sd.tur); };
-function haritaGoster(a) { haritaAcik = a || !canli(); $('#haritaKutu').hidden = !haritaAcik; $('#btnHarita').classList.toggle('secili', haritaAcik); $('#btnHarita').hidden = $('#btnBakis').hidden = !canli(); gorCalis(); if (haritaAcik) harita.ciz(); }
+function haritaGoster(a) { haritaAcik = a || !canli(); $('#haritaKutu').hidden = !haritaAcik; if (haritaAcik) $('#dostlar').hidden = true; $('#btnHarita').classList.toggle('secili', haritaAcik); $('#btnHarita').hidden = $('#btnBakis').hidden = !canli(); gorCalis(); if (haritaAcik) harita.ciz(); }
 $('#btnHarita').onclick = () => haritaGoster(!haritaAcik);
 function sayimDur() { clearInterval(sayimZ); sayimZ = null; }
 function sayimYeni(d) {
@@ -187,17 +188,17 @@ $('#btnKilit').onclick = () => { $('#kilit').hidden = false; gorCalis(); };
 
 // ---------- Deneme (yapay yürüyüş) ve kaydı yeniden izleme ----------
 $$('[data-deneme]').forEach(b => b.onclick = () => denemeBasla(b.dataset.deneme, $('#dKotu').checked));
-function denemeGoster() { $$('#saatler button').forEach(b => { b.classList.toggle('secili', b.dataset.saat === gor.saat); b.onclick = () => { gor.saat = b.dataset.saat; gorYaz(); denemeGoster(); }; }); }
+function denemeGoster() { $$('#saatler button').forEach(b => { b.classList.toggle('secili', b.dataset.saat === gor.saat); b.onclick = () => { gor.saat = b.dataset.saat; gorYaz(); denemeGoster(); }; }); $('#dDost').checked = gor.dost; $('#dDost').onchange = e => { gor.dost = e.target.checked; gorYaz(); }; }
 function denemeBasla(tur, kotu, hiz = 1) {
   if (durumAl().calisiyor) { bildir('Önce süren sayımı bitir'); return goster('e-sayim'); } A.basla(tur === 'say' ? 'say' : 'tavaf', true);
   baslayinca(() => {
-    const D = denemeN = new Deneme(tur, kotu); sBas = null; sd = {}; let son = performance.now(); hizSec(hiz); $('#btnDuraklat').textContent = 'Duraklat'; saatUygula(); goster('e-sayim');
-    D.z = setInterval(() => { const t = performance.now(), ms = Math.min(1500, t - son); son = t; if (!uyanik || document.hidden || soru.kapat) return; D.ilerle(ms, (z, la, lo, h) => A.simule(z, la, lo, h)); if (D.bitti && !D.haber) { D.haber = true; bildir('Deneme bitti', 4000); } }, 50);
+    const D = denemeN = new Deneme(tur, kotu); sBas = null; sd = {}; let son = performance.now(); hizSec(hiz); $('#btnDuraklat').textContent = 'Duraklat'; saatUygula(); goster('e-sayim'); if (gor.dost) Arkadas.ornekBasla(tur, kotu);
+    D.z = setInterval(() => { const t = performance.now(), ms = Math.min(1500, t - son); son = t; if (!uyanik || document.hidden || soru.kapat) return; D.ilerle(ms, (z, la, lo, h) => A.simule(z, la, lo, h)); if (!D.dur) Arkadas.ornekIlerle(ms, D.hiz); if (D.bitti && !D.haber) { D.haber = true; bildir('Deneme bitti', 4000); } }, 50);
   });
 }
 function hizSec(h) { oynatici().hiz = h; $$('#hizlar button').forEach(b => b.classList.toggle('secili', +b.dataset.hiz === h)); }
 $$('#hizlar button').forEach(b => b.onclick = () => { if (oynatici()) hizSec(+b.dataset.hiz); }); $('#btnDuraklat').onclick = () => { const o = oynatici(); if (!o) return; o.dur = !o.dur; $('#btnDuraklat').textContent = o.dur ? 'Sürdür' : 'Duraklat'; }; $('#btnDeneBitir').onclick = () => oynaticiKapat();
-function oynaticiKapat() { const D = denemeN, I = izleme; if (!D && !I) return; clearInterval((D || I).z); denemeN = izleme = null; kaynak = telefon; if (D) A.bitir(); sd = {}; sBas = null; $('#olay').hidden = $('#bildiri').hidden = true; saatUygula(); goster(I ? 'e-kayit' : 'e-ana'); }
+function oynaticiKapat() { const D = denemeN, I = izleme; if (!D && !I) return; clearInterval((D || I).z); denemeN = izleme = null; kaynak = telefon; Arkadas.ornekBitir(); if (D) A.bitir(); sd = {}; sBas = null; $('#olay').hidden = $('#bildiri').hidden = true; saatUygula(); goster(I ? 'e-kayit' : 'e-ana'); }
 function izle(k) {      // kayıtlı yürüyüşü 3B yeniden oynatır; sayaca dokunmaz
   const N = k.noktalar, S = new SahteSayac.Sayac(k.tur === 'say' ? SahteSayac.SAY : SahteSayac.TAVAF, k.baslangic); let i = 0, saat = N[0][0], son = performance.now(); if (durumAl().calisiyor) return bildir('Önce süren sayımı bitir'); const I = izleme = { hiz: 3, dur: false, saat: () => saat };
   I.z = setInterval(() => { const t = performance.now(), ms = Math.min(1500, t - son); son = t; if (I.dur || !uyanik) return; saat += ms * I.hiz; while (i < N.length && (N[i][0] <= saat || N[i][0] - saat > 15000)) { saat = Math.max(saat, N[i][0]); S.ekle(N[i][0], N[i][1], N[i][2], N[i][3]); i++; } if (i >= N.length && !I.haber) { I.haber = true; bildir('Kayıt bitti', 4000); } }, 50);
@@ -255,4 +256,4 @@ $('#gKisi').onchange = e => { gor.kisi = e.target.checked; gorYaz(); if (canli()
 $('#btnDene').onclick = () => { A.sesDene(); bildir('Seçtiğin uyarılar deneniyor'); }; $('#btnUygulamaAyar').onclick = () => A.ayarlariAc(); $('#btnUygulamaAyar').hidden = TARAYICI;
 
 // ---------- Açılış ----------
-document.documentElement.style.setProperty('--boy', gor.boy); Yer.hazirla(); window.kenarDegisti(); temaUygula(); cekmeceAyarla(gor.cekmece === 'tam' ? 'yarim' : gor.cekmece); goster(durumAl().calisiyor ? 'e-sayim' : 'e-ana'); gorAc();
+document.documentElement.style.setProperty('--boy', gor.boy); Yer.hazirla(); window.kenarDegisti(); temaUygula(); cekmeceAyarla(gor.cekmece === 'tam' ? 'yarim' : gor.cekmece); $('#grupTarayici').hidden = !TARAYICI; goster(durumAl().calisiyor ? 'e-sayim' : 'e-ana'); Arkadas.kur(); gorAc();

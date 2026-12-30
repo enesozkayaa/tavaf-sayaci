@@ -4,7 +4,7 @@
 // =============================================================
 const KisiGolge = (() => {
   const VS = `in vec3 aP; in vec4 aN; in vec2 aU; in vec4 aC,aM,iA,iB; uniform highp isampler2D tKonum; uniform highp sampler2D tKemik; uniform ivec3 uKlip; uniform vec3 uJ; uniform mat4 uVP;
-  out vec3 vP,vN,vY; out vec2 vU; out float vA; flat out float vK,vS,vE;
+  out vec3 vP,vN,vY; out vec2 vU; out float vA; flat out float vK,vS,vE,vD;
   vec3 oct(int w){ vec2 e=vec2(float(w&255),float((w>>8)&255))/127.5-1.; vec3 n=vec3(e,1.-abs(e.x)-abs(e.y)); float t=max(-n.z,0.); n.x+=n.x>=0.?-t:t; n.y+=n.y>=0.?-t:t; return n; }
   vec4 kem(int i,int a,int b,float k){ return mix(texelFetch(tKemik,ivec2(i,a),0),texelFetch(tKemik,ivec2(i,b),0),k); }
   vec3 rx(vec3 v,float a){ float c=cos(a),s=sin(a); return vec3(v.x,v.y*c+v.z*s,-v.y*s+v.z*c); }
@@ -17,8 +17,8 @@ const KisiGolge = (() => {
     if(iB.z>.001){ vec3 S=kem(3,a,b,k).xyz,E=kem(4,a,b,k).xyz; float e=iB.z*.80*aM.y,w=iB.z*1.90*aM.x; p=rx(p-E,e)+E; n=rx(n,e); p=rx(p-S,w)+S; n=rx(n,w); }
     float t=iB.y*smoothstep(.92,1.46,vY.y); p=ry(p,t); n=ry(n,t);
   #endif
-    p*=abs(iA.w); vS=fract(iB.w); vE=floor(iB.w); vP=ry(p,iA.z)+vec3(iA.x,0.,iA.y); vN=ry(n,iA.z); vU=aU; vK=floor(aC.x*255.+.5); vA=aC.y; gl_Position=uVP*vec4(vP,1.); }`;
-  const FS = Golgeleme.ORTAK + Golgeleme.CIKIS + `in vec3 vP,vN,vY; in vec2 vU; in float vA; flat in float vK,vS,vE; out vec4 o; uniform sampler2DArray tMal; uniform vec3 uLamba[8]; uniform float uYesil; uniform vec2 uKesit;
+    p*=abs(iA.w); vD=iA.w<0.?1.:0.; vS=fract(iB.w); vE=floor(iB.w); vP=ry(p,iA.z)+vec3(iA.x,0.,iA.y); vN=ry(n,iA.z); vU=aU; vK=floor(aC.x*255.+.5); vA=aC.y; gl_Position=uVP*vec4(vP,1.); }`;
+  const FS = Golgeleme.ORTAK + Golgeleme.CIKIS + `in vec3 vP,vN,vY; in vec2 vU; in float vA; flat in float vK,vS,vE,vD; out vec4 o; uniform sampler2DArray tMal; uniform vec3 uDost[16]; uniform vec3 uLamba[8]; uniform float uYesil; uniform vec2 uKesit;
   vec3 sec(float h){ return h<.30?vec3(.50,.315,.225):h<.60?vec3(.405,.240,.158):h<.85?vec3(.270,.150,.094):vec3(.110,.060,.042); }
   void main(){ vec3 N=dot(vN,vN)>1e-5?normalize(vN):vec3(0.,1.,0.),V=normalize(uGoz-vP); if(!gl_FrontFacing) N=-N; float pur=.86,ao=vA,h2=h1(vS*917.3+3.1),h3=h1(vS*531.7+1.7); vec3 ten=sec(h1(vS*311.9)),alb=ten,ek=vec3(0.); float uz=length(uGoz-vP);
   #ifdef BAS
@@ -36,6 +36,7 @@ const KisiGolge = (() => {
     if(vK<.5){ alb*=.95+.10*h1(dot(floor(vY*180.),vec3(1.,57.,113.))); pur=.66; ek=ten*vec3(.9,.28,.16)*.08; }
     else if(vK<1.5){ alb=vec3(.80,.795,.775)*(.95+.06*h3); if(uz<9.){ vec4 m=texture(tMal,vec3(vU*3.2,10.)); vec3 n=vec3((m.xy*2.-1.)*smoothstep(9.,4.,uz),0.); n.z=sqrt(max(0.,1.-dot(n.xy,n.xy))); if(dot(n.xy,n.xy)>1e-5){ vec3 y=normalize(teget(N,vP,vU)*n); if(dot(y,N)>.05) N=y; } alb*=mix(1.,m.z*2.,smoothstep(9.,4.,uz)); } pur=.96; }
     else { float r=fract(vS*77.7); vec3 a=r<.34?vec3(.74,.73,.71):r<.56?vec3(.018,.018,.021):r<.68?vec3(.52,.42,.31):r<.80?vec3(.05,.07,.12):r<.90?vec3(.28,.27,.27):vec3(.20,.13,.10); float r2=fract(vS*191.3); alb=vK<4.5||r2<.55?a:vec3(.020,.020,.024); pur=.88; if(vK>5.5) alb*=.85; else if(uz<7.){ vec4 m=texture(tMal,vec3(vU*7.,10.)); alb*=mix(1.,.85+.3*m.z,smoothstep(7.,3.,uz)); } }      // ayak: etekle aynı renk çorap
+    if(vD>.5&&vK>.5) alb=uDost[int(vS*15.99)]*(vK<5.5?1.:.55);      // arkadaşın kendi rengi
   #endif
     vec3 lam=vec3(0.);
   #ifdef IC_MEKAN
@@ -100,6 +101,8 @@ class Kalabalik {
       vx += Math.max(-0.7, Math.min(0.7, a.sx)) + kx; vz += Math.max(-0.7, Math.min(0.7, a.sz)) + kz; const s = Math.hypot(vx, vz), en = kos ? 3.2 : 1.45; if (s > en) { vx *= en / s; vz *= en / s; } a.vx = (a.vx || 0) + (vx - (a.vx || 0)) * Math.min(1, dt * 4); a.vz = (a.vz || 0) + (vz - (a.vz || 0)) * Math.min(1, dt * 4); a.x += a.vx * dt; a.z += a.vz * dt; a.v = Math.hypot(a.vx, a.vz);
       if (a.v > 0.12) { const y = Math.atan2(a.vx, a.vz); let f = y - a.yaw; f = Math.atan2(Math.sin(f), Math.cos(f)); a.yaw += f * Math.min(1, dt * 5); } a.klip = kos && T.klip.k ? 'k' : 'y'; const K = T.klip[a.klip]; a.faz = (a.faz + a.v * dt / (K.L * a.boy) * K.kare) % K.kare;
     }
+    // arkadaşının içinden de geçilmez
+    if (this.dost) for (const b of this.dost) for (const a of L) { const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz); if (d < 0.8 && d > 1e-4) { a.x += dx / d * (0.8 - d); a.z += dz / d * (0.8 - d); } }
     // çizim kovaları
     for (const q in this.kova) this.kova[q].n = 0; const Z = { dusuk: [0, 8], orta: [4.5, 14], yuksek: [8, 24], ultra: [15, 48] }[S.kalite] || [5, 15], ekle = (ad, a, kl, f) => { let q = this.kova[ad]; if (!q) q = this.kova[ad] = { v: new Float32Array(8 * 64), n: 0 }; if ((q.n + 1) * 8 > q.v.length) { const y = new Float32Array(q.v.length * 2); y.set(q.v); q.v = y; } q.v.set([a.x, a.z, a.yaw, a.boy, f, a.don, a.kol, a.tohum + a.bas % 4 + (a.tip === 2 ? 4 : 0)], q.n * 8); q.n++; };
     const lek = this.kova.leke || (this.kova.leke = { v: new Float32Array(8 * 64), n: 0 }); if (!this.acik) return;
@@ -107,12 +110,13 @@ class Kalabalik {
       const d = Math.hypot(a.x - k.x, a.z - k.z), kl = a.durgun || a.klip || 'y', l = d < Z[0] ? 0 : d < Z[1] ? 1 : 2, f = a.durgun ? 0 : a.faz; if (S.gorunur(a.x, 0.9, a.z, 1.2)) { ekle('g' + a.tip + kl + l, a, kl, f); ekle('b' + a.bas + '.' + a.tip + kl + l, a, kl, f); if (d < 30) ekle('leke', a, kl, f); }
       if (S.ya && S.gorunur(a.x, -0.9, a.z, 1.2)) { const y = Math.min(2, l + 1); ekle('yg' + a.tip + kl + y, a, kl, f); if (d < 14) ekle('yb' + a.bas + '.' + a.tip + kl + y, a, kl, f); } if (d < 15 && S.Q.yakin) { const y = d < 7 ? 1 : 2; ekle('sg' + a.tip + kl + y, a, kl, f); ekle('sb' + a.bas + '.' + a.tip + kl + y, a, kl, f); }
     }
+    if (this.dost) for (const a of this.dost) { const d = Math.hypot(a.x - k.x, a.z - k.z), l = d < Z[0] ? 0 : d < Z[1] ? 1 : 2; if (d < 0.7 || !S.gorunur(a.x, 0.9, a.z, 1.2)) continue; ekle('g' + a.tip + a.klip + l, a, a.klip, a.faz); ekle('b' + a.bas + '.' + a.tip + a.klip + l, a, a.klip, a.faz); if (d < 30) ekle('leke', a, a.klip, a.faz); if (d < 15 && S.Q.yakin) { const y = d < 7 ? 1 : 2; ekle('sg' + a.tip + a.klip + y, a, a.klip, a.faz); ekle('sb' + a.bas + '.' + a.tip + a.klip + y, a, a.klip, a.faz); } }
     if (this.ben) { const a = this.ben, l = S.kalite === 'dusuk' ? 1 : 0; ekle('g' + a.tip + a.klip + l, a, a.klip, a.faz); ekle('leke', a, a.klip, a.faz); if (S.Q.yakin) { ekle('sg' + a.tip + a.klip + 1, a, a.klip, a.faz); ekle('sb' + a.bas + '.' + a.tip + a.klip + 1, a, a.klip, a.faz); } }
   }
   kovaCiz(m, on, prG, prB, ortak) {
     for (const ad in this.kova) { const q = this.kova[ad]; if (!q.n || !ad.startsWith(on)) continue; const r = ad.slice(on.length), gv = r[0] === 'g', bs = r[0] === 'b'; if (!gv && !bs) continue; if (on === '' && ad === 'leke') continue; const l = +r[r.length - 1], kl = r[r.length - 2], ti = +r[r.length - 3], T = this.tip[ti], K = T.klip[kl], X = gv ? T : this.baslar[+r.slice(1, r.indexOf('.'))], [bas, n] = X.lod[l]; if (!n || !K) continue; m.kullan(gv ? prG : prB, ortak, { tKonum: K.doku, tKemik: K.kemik, uKlip: K.u, uJ: this.J }); const A = gv ? K.a : X.a; m.ornekle(A, q.v.subarray(0, q.n * 8), 2, true); m.ciz(A, q.n, bas, n); }
   }
-  ciz(S, VP, O, yansi) { const m = S.m, gl = m.gl, ic = S.yer === 'mesa'; gl.disable(gl.CULL_FACE); this.kovaCiz(m, yansi ? 'y' : '', ic ? this.p.govdeI : this.p.govde, ic ? this.p.basI : this.p.bas, { ...O, uVP: VP, tMal: S.d.mal, uLamba: S.lamba, uYesil: S.yesil || 0, uKesit: S.kesit || [0, 0] }); gl.enable(gl.CULL_FACE); }
+  ciz(S, VP, O, yansi) { const m = S.m, gl = m.gl, ic = S.yer === 'mesa'; gl.disable(gl.CULL_FACE); this.kovaCiz(m, yansi ? 'y' : '', ic ? this.p.govdeI : this.p.govde, ic ? this.p.basI : this.p.bas, { ...O, uVP: VP, tMal: S.d.mal, uLamba: S.lamba, uYesil: S.yesil || 0, uKesit: S.kesit || [0, 0], uDost: Kalabalik.DOST }); gl.enable(gl.CULL_FACE); }
   golge(S) {
     const m = S.m, gl = m.gl, d = S.h0.gd, k = S.kam, R = 13, y = k.yon * Math.PI / 180, res = S.Q.yakin; let cx = k.x + Math.sin(y) * 7, cz = k.z - Math.cos(y) * 7; const ad = 2 * R / res * 8; cx = Math.round(cx / ad) * ad; cz = Math.round(cz / ad) * ad; const V = Mat.bak([cx + d[0] * 60, d[1] * 60, cz + d[2] * 60], [cx, 0, cz], Math.abs(d[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0]); S.uG1 = Mat.carp(Mat.orto(R, R, 20, 100), V);
     m.hedefe(S.g1); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.2, 2); this.kovaCiz(m, 's', this.p.golge, this.p.golgeB, { uVP: S.uG1 }); gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -120,3 +124,5 @@ class Kalabalik {
   leke(S) { const q = this.kova.leke; if (!q || !q.n) return; const m = S.m, gl = m.gl; m.kullan(this.p.leke, { uVP: S.VP }); m.ornekle(this.lekeA, q.v.subarray(0, q.n * 8), 2, true); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); gl.bindVertexArray(this.lekeA.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, q.n); m.cizim++; gl.disable(gl.BLEND); gl.depthMask(true); }
 }
 const smoo = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Arkadaşların renkleri (ekrandaki oklar ve haritadaki noktalarla aynı): sRGB → doğrusal
+Kalabalik.DOST = new Float32Array(48); if (typeof DOST_RENK !== 'undefined') Kalabalik.DOST.set(DOST_RENK.flatMap(r => [1, 3, 5].map(i => Math.pow(parseInt(r.slice(i, i + 2), 16) / 255, 2.2))));

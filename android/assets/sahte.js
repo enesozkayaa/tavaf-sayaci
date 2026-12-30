@@ -166,7 +166,11 @@ const SahteSayac = (() => {
     oturumlar() { return JSON.stringify(Object.values(depo().oturumlar).sort((a, b) => b.baslangic - a.baslangic).map(o => { const k = Object.assign({}, o); delete k.noktalar; return k; })); },
     oturum(id) { return JSON.stringify(depo().oturumlar[id] || null); },
     oturumSil(id) { const d = depo(); delete d.oturumlar[id]; yaz(d); },
-    izinVar() { return true; }, izinIste() { }, ayarlariAc() { }, gpsAyariAc() { }, ekranAcik() { }, donebilir() { },
+    izinVar() { return true; }, izinIste() { }, ayarlariAc() { }, gpsAyariAc() { }, donebilir() { },
+    ekranAcik(a) {      // tarayıcıda her şey yalnız ekran açıkken sürer
+      this._ek = a; if (!a) { if (this._uy) this._uy.release().catch(() => { }); this._uy = null; } else if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(k => { if (this._uy) this._uy.release().catch(() => { }); this._uy = k; if (!this._ek) this.ekranAcik(false); }).catch(() => { });
+      if (!this._ekD) { this._ekD = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && this._ek) this.ekranAcik(true); }); }
+    },
     kenarlar() { return '0,0,0,0'; },
     // telefonun baktığı yön (tarayıcı izin verirse)
     yonVar() { return 'ondeviceorientationabsolute' in window && navigator.maxTouchPoints > 0; },

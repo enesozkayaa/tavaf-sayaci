@@ -49,7 +49,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     final Handler ana = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
+        super.onCreate(b); if (b == null) davetAl(getIntent());
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -148,6 +148,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
     }
 
+    private volatile String davet = "";
+    private void davetAl(Intent i) {
+        Uri u = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ? null : i.getData();
+        if (u == null || !"tavafsayaci".equals(u.getScheme()) || u.isOpaque()) return;
+        String k = Ortak.kodTemizle(u.getQueryParameter("kod")); if (k.length() == Ortak.KOD_BOY) davet = k;
+    }
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i); setIntent(i); davetAl(i);
+        if (web != null) web.evaluateJavascript("window.davetGeldi && davetGeldi()", null);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.uyandi && uyandi()", null);
@@ -240,6 +251,20 @@ public class MainActivity extends Activity implements SensorEventListener {
         @JavascriptInterface public void sacKesildi() {
             getSharedPreferences("ayar", MODE_PRIVATE).edit().remove("sacBekliyor").apply();
             ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(TakipServisi.HATIRLATMA_NO);
+        }
+
+        // ---------- Arkadaşını bul ----------
+        @JavascriptInterface public String ortakDurum() { return OrtakServisi.durum(MainActivity.this); }
+        /** kod boşsa yeni kod üretilir. */
+        @JavascriptInterface public void ortakBasla(String kod, String ad, String gorunus) { if (konumIzni()) OrtakServisi.basla(MainActivity.this, kod, ad, gorunus); }
+        @JavascriptInterface public void ortakBitir() {
+            OrtakServisi.ayar(MainActivity.this).edit().remove("kod").remove("id").remove("bitis").apply();
+            stopService(new Intent(MainActivity.this, OrtakServisi.class));
+        }
+        /** Davet bağlantısından gelen kod (bir kez okunur); katılmak için kullanıcı yine düğmeye basar. */
+        @JavascriptInterface public String davet() { String k = davet; davet = ""; return k; }
+        @JavascriptInterface public void paylas(String yazi) {
+            ana.post(() -> { try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, yazi), "Kodu gönder")); } catch (Exception e) { /* paylaşacak uygulama yok */ } });
         }
 
         @JavascriptInterface public String kenarlar() { return kenar; }

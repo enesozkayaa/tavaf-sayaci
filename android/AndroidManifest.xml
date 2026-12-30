@@ -29,10 +29,21 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- arkadaş daveti: tavafsayaci://grup?kod=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tavafsayaci" android:host="grup" />
+            </intent-filter>
         </activity>
 
         <service
             android:name=".TakipServisi"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+        <service
+            android:name=".OrtakServisi"
             android:exported="false"
             android:foregroundServiceType="location" />
     </application>

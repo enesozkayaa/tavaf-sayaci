@@ -37,6 +37,9 @@
     <symbol id="i-es" viewBox="0 0 24 24"><path d="M12 19.5S4.5 15 4.5 9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.6c0 5.4-7.5 9.9-7.5 9.9z"/></symbol>
     <symbol id="i-yaprak" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19.5 4.5 20 14 15 19 8 18M5 20.5c1-5 4-8.5 8.5-10.5"/></symbol>
     <symbol id="i-soz" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4.5 4v-4H4z"/></symbol>
+    <symbol id="i-arkadas" viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3.3"/><path d="M2.8 19.5c.4-4.1 2.9-6.2 6.2-6.2s5.8 2.1 6.2 6.2M15.6 5.2a3.3 3.3 0 0 1 0 6M17.6 13.8c2.2.8 3.4 2.7 3.6 5.7"/></symbol>
+    <symbol id="i-paylas" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8.2 7.8M12 4l3.8 3.8M7 11H5v9h14v-9h-2"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M12 2.6 19.6 21 12 17 4.4 21z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-sil" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 13h8.4L17 7"/></symbol>
   </defs></svg>
 
@@ -56,6 +59,7 @@
         <nav class="menu">
           <button data-git="e-dualar"><svg><use href="#i-dua"/></svg>Dualar</button>
           <button data-git="e-rehber"><svg><use href="#i-rehber"/></svg>Rehber</button>
+          <button data-git="e-arkadas"><svg><use href="#i-arkadas"/></svg>Arkadaş</button>
           <button data-git="e-kayitlar"><svg><use href="#i-kayit"/></svg>Kayıtlar</button>
           <button data-git="e-deneme"><svg><use href="#i-dene"/></svg>Deneme</button>
         </nav>
@@ -74,9 +78,11 @@
     <div class="araclar" id="araclar">
       <button id="btnBakis" aria-label="Bakış yönü"><svg><use href="#i-goz"/></svg><span>Kâbe</span></button>
       <button id="btnHarita" aria-label="Harita"><svg><use href="#i-harita"/></svg><span>Harita</span></button>
+      <button id="btnArkadas" aria-label="Arkadaşlarım"><svg><use href="#i-arkadas"/></svg><span>Arkadaş</span><b hidden></b></button>
       <button id="btnKilit" aria-label="Ekranı kilitle"><svg><use href="#i-kilit"/></svg><span>Kilit</span></button>
     </div>
     <div id="haritaKutu" hidden><canvas id="harita"></canvas><button id="btnOrtala" class="yuvarlak" aria-label="Konumuma git"><svg><use href="#i-hedef"/></svg></button></div>
+    <div id="dostlar" hidden></div>
     <div id="olay" hidden></div>
     <div class="alt" id="sayAlt">
       <div class="panel denetim" id="denetim" hidden><button id="btnDuraklat">Duraklat</button><div class="dilim" id="hizlar"><button data-hiz="1">1×</button><button data-hiz="3">3×</button><button data-hiz="10">10×</button></div><button id="btnDeneBitir">Kapat</button></div>
@@ -104,6 +110,32 @@
     <header class="geri-ust"><button class="geri" aria-label="Geri"><svg><use href="#i-geri"/></svg></button><h2>Umre rehberi</h2></header>
     <div class="dilim genis" id="rehberSekme"><button data-r="adimlar">Adımlar</button><button data-r="yasaklar">İhram yasakları</button><button data-r="sorular">Sorular</button></div>
     <div id="rehberIc"></div>
+  </section>
+
+  <!-- ================= ARKADAŞINI BUL ================= -->
+  <section class="ekran sayfa" id="e-arkadas" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri"><svg><use href="#i-geri"/></svg></button><h2>Arkadaşını bul</h2></header>
+    <div id="grupKapali">
+      <p class="giris">Kalabalıkta birbirinizi kaybetmeyin. Biriniz grup kurup kodu gönderir, ötekiler o kodu yazar. Herkes görüntüde ve haritada kendi rengi, adı ve okuyla görünür. Grupta 30 kişiye kadar olabilirsiniz.</p>
+      <div class="kutu">
+        <label class="alan"><span>Adın</span><input id="gAd" maxlength="20" autocomplete="off" placeholder="Arkadaşların bu adı görecek"></label>
+        <button id="btnGrupKur" class="dugme altin tam"><svg><use href="#i-arkadas"/></svg>Yeni grup kur</button>
+      </div>
+      <div class="kutu">
+        <label class="alan"><span>Arkadaşından kod geldiyse</span><input id="gKod" class="kod" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7MP 4RTZ"></label>
+        <button id="btnGrupKatil" class="dugme tam">Gruba katıl</button>
+        <a id="grupUygulama" class="dugme tam" hidden>Uygulamam var, orada aç</a>
+      </div>
+      <p class="not">Konumun yalnız bu kodu yazanlara gider ve yolda şifrelidir. Durdurunca hemen biter, unutursan 12 saat sonra kendiliğinden kapanır. Herkesin telefonunda internet ve konum açık olmalı.</p>
+      <p class="not" id="grupTarayici">Tarayıcıda yalnız bu sayfa açıkken paylaşılır. Android uygulaması ekran kapalıyken de paylaşır.</p>
+    </div>
+    <div id="grupAcik" hidden>
+      <div class="kutu kod-kutu"><span><small>Grubun kodu</small><b id="grupKod"></b></span><span id="grupDurum" class="etiket"></span><button id="btnKodGonder" class="dugme altin tam"><svg><use href="#i-paylas"/></svg>Kodu gönder</button></div>
+      <div id="dostListe"></div>
+      <p class="not" id="grupNot"></p>
+      <div class="harita-kutu"><canvas id="harita3"></canvas><button id="btnSigdir" class="yuvarlak" aria-label="Herkesi göster"><svg><use href="#i-hedef"/></svg></button></div>
+      <button id="btnGrupBitir" class="dugme tehlike tam">Paylaşımı durdur</button>
+    </div>
   </section>
 
   <!-- ================= KAYITLAR ================= -->
@@ -134,6 +166,7 @@
     <div class="kutu">
       <h3>Görüntünün saati</h3>
       <div class="dilim genis kucuk" id="saatler"><button data-saat="simdi">Şimdi</button><button data-saat="sabah">Sabah</button><button data-saat="ogle">Öğle</button><button data-saat="aksam">Akşam</button><button data-saat="gece">Gece</button></div>
+      <label class="anahtar"><span>Arkadaşlar da yürüsün<small>4 örnek kişi, kendi renkleri ve oklarıyla</small></span><input type="checkbox" id="dDost"></label>
       <label class="anahtar"><span>GPS kötü çeksin<small>Konum 12 metreye kadar sapar</small></span><input type="checkbox" id="dKotu"></label>
     </div>
   </section>
@@ -180,12 +213,14 @@
   <script src="umre.js"></script>
   <script src="rehber.js"></script>
   <script src="sahte.js"></script>
+  <script src="ortak.js"></script>
   <script src="3b/sekil.js"></script>
   <script src="3b/mataf.js"></script>
   <script src="3b/yer.js"></script>
   <script src="3b/izci.js"></script>
   <script src="3b/goruntu.js"></script>
   <script src="deneme.js"></script>
+  <script src="arkadas.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
