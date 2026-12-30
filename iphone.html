@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tavaf Sayacı - iPhone'da kullanım</title>
+  <meta name="description" content="Tavaf Sayacı'nı iPhone'un ana ekranına ekleme ve ibadette kullanma adımları.">
+  <meta property="og:title" content="Tavaf Sayacı - iPhone'da kullanım"><meta property="og:image" content="https://enesozkayaa.github.io/tavaf-sayaci/ikonlar/kapak.jpg">
+  <link rel="icon" href="ikonlar/ikon-192.png">
+  <!-- ana ekrana bu sayfadan eklenince de uygulama açılır -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="ikonlar/ikon-180.png">
+  <meta name="apple-mobile-web-app-title" content="Tavaf Sayacı">
+  <meta name="theme-color" content="#14110c">
+  <style>
+    @font-face { font-family: Amiri; font-weight: 700; src: url(android/assets/yazi/Amiri-Bold.ttf); font-display: swap; }
+    :root { --zemin: #f3ecda; --kart: #fffaee; --cizgi: #e2d6b8; --yazi: #2b2418; --soluk: #6f634c; --altin: #8a5f1c; }
+    * { box-sizing: border-box; } [hidden] { display: none !important; }
+    body { margin: 0; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--yazi); background: var(--zemin); -webkit-text-size-adjust: 100%; }
+    header { background: #14110c; color: #f3e6c8; padding: calc(env(safe-area-inset-top) + 22px) 18px 20px; } header div, main { max-width: 660px; margin: 0 auto; }
+    h1 { margin: 0; font: 700 34px/1.2 Amiri, Georgia, serif; } header p { margin: 4px 0 0; }
+    main { padding: 16px 16px calc(env(safe-area-inset-bottom) + 40px); }
+    section { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 16px 18px; margin-top: 14px; }
+    h2 { margin: 0 0 6px; font: 700 25px/1.3 Amiri, Georgia, serif; color: var(--altin); } p { margin: 6px 0; } ol, ul { padding-left: 22px; margin: 6px 0; } li { margin: 9px 0; }
+    .dugme { display: block; text-align: center; padding: 15px; border-radius: 16px; font-weight: 700; font-size: 18px; text-decoration: none; background: linear-gradient(#e3bd70, #bd8f3c); color: #241a08; margin-top: 14px; }
+    .soluk { color: var(--soluk); font-size: 15px; } .uyari { border-left: 5px solid #b4512f; } svg { width: 22px; height: 22px; vertical-align: -5px; fill: none; stroke: var(--altin); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    a { color: var(--altin); }
+  </style>
+</head>
+<body>
+<header><div><h1>iPhone'da Tavaf Sayacı</h1><p>Ücretsiz. App Store gerekmez, Safari ile kurulur.</p></div></header>
+<main>
+  <section class="uyari" id="baska" hidden></section>
+  <a class="dugme" id="don" href="android/assets/index.html" hidden>Uygulamaya dön</a>
+
+  <section id="kurulum">
+    <h2>1. Ana ekranına ekle</h2>
+    <ol>
+      <li>Bu sayfayı <b>Safari</b>'de aç.</li>
+      <li><b>Paylaş</b>'a dokun <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8.2 7.8M12 4l3.8 3.8M7 11H5v9h14v-9h-2"/></svg>. Göremiyorsan önce adres çubuğundaki <b>Sayfa Menüsü</b> düğmesine dokun.</li>
+      <li>Aşağı kaydır, <b>Ana Ekrana Ekle</b>'ye dokun.</li>
+      <li><b>Web Uygulaması Olarak Aç</b> yazıyorsa açık kalsın. <b>Ekle</b>'ye dokun.</li>
+      <li>Safari'den çık, ana ekrandaki <b>Tavaf Sayacı</b> simgesine dokun.</li>
+    </ol>
+    <p class="soluk">iPhone'un iOS 18.4 ya da daha yeni olmalı; eskisinde ekran kendiliğinden kapanabilir. Simgeyle ilk açışında internet olsun: ana sayfada <b>"Artık internetsiz de açılır"</b> yazısı çıkınca hazırdır.</p>
+  </section>
+
+  <section>
+    <h2>2. Evde dene</h2>
+    <ol>
+      <li>Uygulamada <b>Deneme</b>'yi aç, tavafı başlat. Yapay bir yürüyüş sayılır; şavt bitince sesi duymalısın. Duymuyorsan sesi aç, sessiz modu kapat.</li>
+      <li><b>Cep</b> düğmesine bas. Ekran kararır, dokunmalar kilitlenir. Açmak için düğmeyi sağa kaydır.</li>
+      <li>Sayım ekranında göz simgeli düğmeye, yazısı <b>Telefon</b> olana kadar dokun ve hareket iznini ver. Artık telefonu çevirince görüntü de döner.</li>
+    </ol>
+    <p class="soluk">Gerçek sayım yalnız Mescid-i Harâm'da çalışır.</p>
+  </section>
+
+  <section class="uyari">
+    <h2>3. İbadette</h2>
+    <p><b>Ekran açık kalmalı.</b> iPhone, ekran kapanınca sayfayı durdurur; bunu hiçbir web uygulaması aşamaz.</p>
+    <ol>
+      <li><b>Ayarlar → Pil → Düşük Güç Modu</b> kapalı olsun. Açıkken ekran 30 saniyede kapanmaya ayarlanır.</li>
+      <li>Ekran açık kaldığı için pil çabuk biter; taşınabilir şarj al. Gelen arama sayımı kesmesin diye <b>Rahatsız Etme</b>'yi aç.</li>
+      <li><b>Tavafa başla</b>'ya bas, konum sorulunca izin ver. <b>Tam Konum</b> açık kalsın.</li>
+      <li><b>Cep</b>'e bas, telefonu cebine koy. Yan düğmeye basma, başka uygulamaya geçme.</li>
+      <li>Her şavtı sesli söyler; kulaklık da takabilirsin.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Sayım durursa</h2>
+    <p>Ekran kapanır ya da başka uygulamaya geçersen sayım durur. Dönünce sayı kaybolmaz. Arada şavt atlamış olabileceksen uygulama <b>"Şu an kaçıncı şavttasın?"</b> diye sorar; doğrusunu seçince oradan sürer.</p>
+  </section>
+
+  <section>
+    <h2>Yan düğmeye yanlışlıkla basılıyorsa</h2>
+    <p>iPhone'un <b>Denetimli Erişim</b> özelliği yan düğmeyi kapatabilir. Önce evde dene.</p>
+    <ol>
+      <li><b>Ayarlar → Erişilebilirlik → Denetimli Erişim</b>'i aç, bir parola belirle.</li>
+      <li>Tavaf Sayacı açıkken yan düğmeyi üç kez tıkla. <b>Seçenekler</b>'den <b>Yan Düğme</b>'yi kapat, <b>Başlat</b>'a dokun.</li>
+      <li>Çıkmak için yan düğmeyi üç kez tıkla, parolanı yaz, <b>Bitir</b>'e dokun.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Bilmen gerekenler</h2>
+    <ul>
+      <li>Bu sürüm gerçek bir iPhone'la Mescid-i Harâm'da henüz denenmedi. Sayıyı sen de aklında tut; emin olduğun sayı esastır.</li>
+      <li>Konum, Kâbe'nin hemen dibinde ve kapalı katlarda şaşabilir. Yanılırsa <b>+1</b> ve <b>−1</b> ile düzeltirsin.</li>
+      <li>Ana ekrandaki uygulamanın kayıtları Safari'dekilerden ayrıdır.</li>
+      <li>Arkadaş grubunda konumun yalnız ekran açıkken paylaşılır, Cep modunda da sürer. Gelen davetin kodunu ana ekrandaki uygulamada yaz; bağlantıya dokunursan Safari'de açılır.</li>
+      <li>Yanında Android telefon varsa onu kullan: Android uygulaması ekran kapalıyken de sayar.</li>
+    </ul>
+  </section>
+  <a class="dugme" href="android/assets/index.html">Uygulamayı aç</a>
+</main>
+<script>
+  const U = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(U) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), evde = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, b = document.getElementById('baska');
+  const yaz = (ad, m) => { b.hidden = false; b.innerHTML = `<h2>${ad}</h2><p>${m}</p>`; };
+  if (evde) { document.getElementById('don').hidden = false; document.getElementById('kurulum').hidden = true; }
+  else if (!ios) yaz("Bu sayfayı iPhone'da aç", "Adres: enesozkayaa.github.io/tavaf-sayaci/iphone.html" + (/Android/.test(U) ? '<br>Android telefonun için <a href="./">uygulamayı indir</a>.' : ''));
+  else if (!/Safari\//.test(U)) yaz("Önce Safari'de aç", "Şu an başka bir uygulamanın içindeki penceredesin. Safari'yi aç ve şu adresi yaz: enesozkayaa.github.io/tavaf-sayaci/iphone.html");
+</script>
+</body>
+</html>

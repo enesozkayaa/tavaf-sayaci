@@ -1,5 +1,5 @@
 // =============================================================
-// Tarayıcıda deneme için sahte "Android" köprüsü.
+// Tarayıcıda (iPhone, bilgisayar) "Android" köprüsünün yerine geçer: konumu alır, sayar, saklar, haber verir.
 // Telefonda (APK içinde) gerçek köprü olduğundan bu dosya hiçbir şey yapmaz.
 // Sayma mantığı Sayac.java ve Gecis.java'nın aynısıdır (test/sahte-test.js ikisini karşılaştırır).
 // =============================================================
@@ -36,10 +36,11 @@ const SahteSayac = (() => {
         else if (!this.basladi && this.fx >= 0 && this.fx < 40) { this.basladi = true; this.turBasi = zaman; }
         return this.ilerlet();
       }
-      const dt = Math.max(0.05, Math.min(30, (zaman - this.ft) / 1000)); this.ft = Math.max(this.ft, zaman);
+      const ara = (zaman - this.ft) / 1000, dt = Math.max(0.05, Math.min(30, ara)); this.ft = Math.max(this.ft, zaman);
       this.fr += (r - this.fr) * Math.min(1, dt / 25); this.fh += (h - this.fh) * Math.min(1, dt / 15);
       const R = Math.max(9, this.fr), m = RAD / R, zor = Math.max(0, Math.min(1, (this.fh / R - 0.2) / 0.35)); this.guven = 1 - zor;
-      this.fx += this.fv * Math.min(12, dt);
+      // ileri taşı; uzun kesintide yürümeyi sürdürdüğü varsayılır: durmuş da olsa 300 dereceye kadar ilerlemiş de olsa doğru tura oturur
+      this.fx += ara > 24 ? Math.min(125, Math.max(this.fv, 0.9 * m) * ara / 2) : this.fv * Math.min(12, dt);
       const q = ((0.35 - 0.25 * zor) * m) ** 2, t2 = dt * dt, a = this.fa + 2 * this.fb * dt + this.fc * t2 + q * t2 * t2 / 4, b = this.fb + this.fc * dt + q * t2 * dt / 2, c = this.fc + q * t2;
       const o = s * (1.3 + 2.7 * zor) * RAD / Math.max(3, Math.min(r, R * 1.3)), S = a + o * o, g = a / S, hk = b / S, fark = norm180(faz - this.fx);
       this.fx += g * fark; this.fv += hk * fark; this.fa = (1 - g) * a; this.fb = (1 - g) * b; this.fc = c - hk * b; this.fv = Math.max(-(1.5 - zor) * m, Math.min(2.6 * m, this.fv));
@@ -48,10 +49,11 @@ const SahteSayac = (() => {
         return this.ilerlet();
       }
       this.tersSure = this.fv / m < -0.35 ? this.tersSure + dt : 0; if (this.tersSure > 8) this.uyari = 'Ters yöne gidiyor gibisin (Kâbe solunda kalmalı)';
+      if (ara > 10) this.turBasi = 0;      // ölçüm kesildi: turun ne zaman başladığı bilinmiyor, süresine bakılmaz
       if (Math.floor((this.fx - this.kayma - 2 * m) / 360) > this.savt) {
         const sure = this.turBasi > 0 ? (zaman - this.turBasi) / 1000 : 1e9, yol = 2 * Math.PI * this.fr;
         if (sure < 2 * Math.PI * Math.max(8, this.fr * 0.7) / 2.2 || (this.enKisaTur > 0 && sure < 0.5 * this.enKisaTur && yol / sure > 1.3 && this.fr < 3 * this.fh)) this.kayma += 360;
-        else { if (this.turBasi > 0) this.enKisaTur = this.enKisaTur > 0 ? Math.min(this.enKisaTur, sure) : sure; this.turBasi = zaman; this.savt++; }
+        else { if (this.turBasi > 0) this.enKisaTur = this.enKisaTur > 0 ? Math.min(this.enKisaTur, sure) : sure; this.turBasi = ara > 10 ? 0 : zaman; this.savt++; }
       }
       this.ilerlet();
     }
@@ -103,83 +105,224 @@ const SahteSayac = (() => {
       const A = ort(bas), B = ort(bit), O = ort(Z); return Math.hypot(A[0] - B[0], A[1] - B[1]) <= 12 && Z.every(p => Math.hypot(p[1] - O[0], p[2] - O[1]) <= 25);
     }
   }
-  return { Sayac, Gecis, TAVAF, SAY };
+  // ---------- Kesinti ----------
+  // Ölçüm g saniye kesildiyse (ekran kapandı, başka uygulamaya geçildi) sayı şaşmış olabilir mi? Olabilirse arada atılabilecek en çok şavt, yoksa 0.
+  // Tavafta 220 dereceden çok, sa'yde tepeye varıp dönmeye yetecek kadar yürünebildiyse sayaç bunu konumdan anlayamaz; kullanıcıya sorulur.
+  // Tavaf başlamamışsa arada hizadan geçip buraya kadar yürümüş olabilir mi diye bakılır.
+  function boslukVar(s, g, lat, lon) {
+    if (!(g > 10) || s.savt >= 7) return 0; const yol = 1.9 * g;
+    if (s.tur === TAVAF) { const p = yerel(K.lat, K.lon, lat, lon), r = Math.hypot(p[0], p[1]); if (r > 160) return 0; const R = Math.max(8, 0.75 * Math.min(s.fr || r, r)); const faz = norm360(HACER_YON - Math.atan2(p[0], p[1]) * RAD), yeter = s.basladi || faz < 40 || faz > 330 ? 3.8 : Math.min(3.8, 0.75 * (faz + (s.var ? Math.abs(s.fx) : 0)) / RAD); return yol / R > yeter ? Math.ceil(yol / (2 * Math.PI * R)) : 0; }
+    const m = yerel(SF.lat, SF.lon, MR.lat, MR.lon), p = yerel(SF.lat, SF.lon, lat, lon), u = Math.hypot(m[0], m[1]), t = (p[0] * m[0] + p[1] * m[1]) / (u * u), yan = Math.abs(p[0] * m[1] - p[1] * m[0]) / u; if (yan > 90 || t < -0.4 || t > 1.4) return 0;
+    if (!s.basladi && t <= 0.12 && yol < 1.7 * u) return 0; const kalan = (s.basladi ? 1 - s.ilerleme : 0) * u; return yol > kalan + 30 ? Math.ceil((yol - kalan) / u) + 1 : 0;
+  }
+
+  // Hacerülesved hizasının dibinde mi (GPS payı kadar)? Orada "3. şavttayım" iki tura da uyar: biri biten, biri yeni başlayan. Kullanıcıya hizayı geçip geçmediği de sorulur.
+  const hizada = s => s.tur === TAVAF && s.var && Math.abs(norm180(s.fx)) < Math.max(10, Math.min(75, 3 * Math.max(3, 0.6 * s.fh) / Math.max(9, s.fr) * RAD));
+
+  // Kesintiden sonra kullanıcı kaçıncı şavtta olduğunu söyledi (1 … 7; 8: yedisi bitti). Tur içindeki yer konumdan alınır.
+  function savtKur(s, n, gecti) {
+    s.elleDuzeltme += n - 1 - s.savt; s.savt = n - 1; s.basladi = true;
+    if (s.tur === TAVAF) {
+      s.turBasi = 0; const f = norm180(s.fx);
+      if (s.var) s.kayma = s.fx - s.savt * 360 - (gecti === undefined ? norm360(f) : gecti ? Math.max(0, f) : 360 + Math.min(-1, f)); else s.hizala = 2;
+    } else { s.sonUc = s.savt % 2 ? 1 : -1; s.varan = 0; }
+    s.ilerlet();
+  }
+
+  // ---------- Yürünen yolun kısa yazısı ----------
+  // Her nokta bir öncekinden farkıyla yazılır, nokta başına yaklaşık 4 harf (iPhone tarayıcıya az yer verir). Süre 0,1 sn, yer 0,1 m incelikte.
+  const HARF = (() => { let s = ''; for (let i = 35; i < 126; i++) if (i !== 92 && i !== 124) s += String.fromCharCode(i); return s; })(), TB = 44, AYNI = HARF[88];      // ilk 44 harf sayının son hanesi, sonraki 44 devamı var demek
+  const sayiYaz = v => { let z = v < 0 ? -2 * v - 1 : 2 * v, m = ''; while (z >= TB) { m += HARF[TB + z % TB]; z = Math.floor(z / TB); } return m + HARF[z]; };
+  function yolYaz(N) {
+    let o = [0, 0, 0, 0, 0, 0], m = ''; for (const p of N) { const q = [Math.round(p[0] / 100), Math.round(p[1] * 1e6), Math.round(p[2] * 1e6), Math.round(p[3]), p[4], p[5]], f = q.map((v, i) => v - o[i]); m += sayiYaz(f[0]) + sayiYaz(f[1]) + sayiYaz(f[2]) + (f[3] || f[4] || f[5] ? sayiYaz(f[3]) + sayiYaz(f[4]) + sayiYaz(f[5]) : AYNI); o = q; } return m;
+  }
+  function yolAc(m) {
+    const N = [], o = [0, 0, 0, 0, 0, 0]; let i = 0; const al = () => { let z = 0, c = 1, h; while ((h = HARF.indexOf(m[i++])) >= TB) { z += (h - TB) * c; c *= TB; } z += h * c; return z % 2 ? -(z + 1) / 2 : z / 2; };
+    while (i < m.length) { for (let k = 0; k < 3; k++) o[k] += al(); if (m[i] === AYNI) i++; else for (let k = 3; k < 6; k++) o[k] += al(); N.push([o[0] * 100, o[1] / 1e6, o[2] / 1e6, o[3], o[4], o[5]]); } return N;
+  }
+
+  // ---------- Telefonun baktığı yön ----------
+  // yon: ekranın üst kenarı ile arka kameranın yönünün birleşimi (telefon yatık da dik de tutulsa doğru), egim: yukarı/aşağı,
+  // ust: telefonun üst kenarının yönü (iPhone pusulası bunu verir), yatay: üst kenar ne kadar yatay (1 düz, 0 dimdik)
+  function yonHesap(alfa, beta, gama, ekran) {
+    const [a, b, g, e] = [alfa, beta, gama, ekran].map(x => (x || 0) / RAD), cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g), sE = Math.sin(e), cE = Math.cos(e);
+    const x = [cA * cG - sA * sB * sG, sA * cG + cA * sB * sG], y = [-sA * cB, cA * cB], z = [cA * sG + sA * sB * cG, sA * sG - cA * sB * cG, cB * cG];
+    return { yon: norm360(Math.atan2(x[0] * sE + y[0] * cE - z[0], x[1] * sE + y[1] * cE - z[1]) * RAD), egim: Math.asin(Math.max(-1, Math.min(1, -z[2]))) * RAD, ust: norm360(Math.atan2(y[0], y[1]) * RAD), yatay: Math.hypot(y[0], y[1]) };
+  }
+  return { Sayac, Gecis, TAVAF, SAY, boslukVar, hizada, savtKur, yolYaz, yolAc, yonHesap };
 })();
 
 (function () {
   if (typeof window === 'undefined' || window.Android) return;
-  const { Sayac, Gecis, TAVAF, SAY } = SahteSayac;
+  const { Sayac, Gecis, TAVAF, SAY, yolYaz, yolAc, yonHesap, boslukVar, hizada, savtKur } = SahteSayac, json = m => { try { return JSON.parse(m); } catch (e) { return null; } }, aci180 = a => ((a % 360) + 540) % 360 - 180;
 
-  // ---- kayıtlar (localStorage; olmazsa yalnız bellekte) ----
-  const ANAHTAR = 'tavafSayaciSahte'; let bellek = null;
-  const depo = () => { if (bellek) return bellek; try { return JSON.parse(localStorage.getItem(ANAHTAR)) || { oturumlar: {}, ayar: {} }; } catch (e) { return bellek = { oturumlar: {}, ayar: {} }; } };
-  const yaz = d => { try { localStorage.setItem(ANAHTAR, JSON.stringify(d)); } catch (e) { bellek = d; } };
+  // ---- saklama (localStorage; olmazsa yalnız bellekte) ----
+  const ANAHTAR = 'tavafSayaciSahte', YOL = 'tavafSayaciYol:', SUREN = 'tavafSayaciSuren', SAHIP = 'tavafSayaciSahip', ben = Math.random().toString(36).slice(2); let bellek = null;
+  const oku = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, sil = k => { try { localStorage.removeItem(k); } catch (e) { /* yok */ } };
+  function koy(k, v) {      // yer kalmadıysa en eski yürüyüşlerin yol çizgisini siler; sayılar ve süren sayım kalır
+    for (; ;) {
+      try { localStorage.setItem(k, v); return true; } catch (e) {
+        let eski = null; try { for (let i = 0; i < localStorage.length; i++) { const a = localStorage.key(i); if (a.startsWith(YOL) && a !== k && !(aktif && a === YOL + aktif.baslangic) && (!eski || a < eski)) eski = a; } } catch (e2) { /* hiç açılmıyor */ } if (!eski) return false; sil(eski);
+      }
+    }
+  }
+  function depo() {
+    if (bellek) return bellek; const d = json(oku(ANAHTAR)) || {}; d.oturumlar = d.oturumlar || {}; d.ayar = d.ayar || {}; bellek = d;
+    let eski = false; for (const o of Object.values(d.oturumlar)) if (o.noktalar) { koy(YOL + o.id, yolYaz(o.noktalar)); delete o.noktalar; eski = true; } if (eski) yaz(d); return d;      // eski sürümün kayıtları
+  }
+  const yaz = d => { bellek = d; koy(ANAHTAR, JSON.stringify(d)); };
+  addEventListener('storage', e => { if (e.key === ANAHTAR) bellek = null; });
   function kaydet(s, deneme) {
     if (deneme) return null;      // yapay yürüyüş hiçbir zaman kaydedilmez
-    const d = depo(), id = String(s.baslangic), y7 = s.noktalar.find(p => p[4] >= 7);
-    d.oturumlar[id] = { id, tur: s.tur === TAVAF ? 'tavaf' : 'say', baslangic: s.baslangic, savt: s.savt, elle: s.elleDuzeltme, deneme, noktaSayisi: s.noktalar.length, bitis: s.noktalar.length ? s.noktalar[s.noktalar.length - 1][0] : s.baslangic, yedinci: y7 ? y7[0] : undefined, noktalar: s.noktalar.map(p => [p[0], +p[1].toFixed(7), +p[2].toFixed(7), p[3], p[4], p[5]]) };
+    const d = depo(), id = String(s.baslangic), N = s.noktalar, y7 = N.find(p => p[4] >= 7); koy(YOL + id, yolYaz(N));
+    d.oturumlar[id] = { id, tur: s.tur === TAVAF ? 'tavaf' : 'say', baslangic: s.baslangic, savt: s.savt, elle: s.elleDuzeltme, deneme, noktaSayisi: N.length, bitis: N.length ? N[N.length - 1][0] : s.baslangic, yedinci: y7 ? y7[0] : undefined };
     yaz(d); return id;
   }
 
-  let aktif = null, onceki = null, gecis = null, otoKapali = false, deneme = false, sonBiten = null, izle = null, sayac = 0;
+  let aktif = null, onceki = null, gecis = null, otoKapali = false, deneme = false, sonBiten = null, izle = null, yazili = 0, sahipli = false;
+  let sonOlcum = 0, sonCevap = 0, gizliBas = 0, gizli = 0, supheli = null, izinRed = false;
   const ayarlar = () => Object.assign({ titresim: true, sesli: true, zil: false, ekranAcik: false, otoSay: true }, depo().ayar);
-  const ses = metin => { if (!ayarlar().sesli) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(metin.replace(/şavt/g, 'şaft').replace(/Sa'y/g, 'Say').replace(/Safâ/g, 'Safa')); u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch (e) { /* ses yok */ } };
-  const SIRA = ['', 'Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci', 'Altıncı', 'Yedinci', 'Sekizinci', 'Dokuzuncu'];
+
+  // ---- süren sayım: her ölçümde saklanır; sayfa yenilense, telefon sayfayı kapatsa da kaldığı yerden sürer ----
+  const sahipOl = () => { sahipli = koy(SAHIP, ben) && oku(SAHIP) === ben; }, baskasinda = () => { if (!sahipli) return false; const s = oku(SAHIP); if (s === null) sahipOl(); return s !== null && s !== ben; };
+  const duz = s => { const o = Object.assign({}, s); delete o.noktalar; return o; }, canlandir = (o, N) => Object.assign(new Sayac(o.tur, o.baslangic), o, { noktalar: N });
+  const surenOku = () => { const d = json(oku(SUREN)); return d && d.s && d.s.baslangic ? d : null; };
+  function surenYaz() {
+    if (!aktif || deneme) return; if (baskasinda()) { birak(); aktif = onceki = gecis = null; return; }      // sayımı başka sekme aldı, burada durur
+    const N = aktif.noktalar; if (N.length - yazili >= 60) { kaydet(aktif); yazili = N.length; }
+    koy(SUREN, JSON.stringify({ t: gizliBas || Date.now(), s: duz(aktif), yazili, kuyruk: yolYaz(N.slice(yazili)), gecis: gecis && Object.assign({}, gecis, { aday: gecis.aday && { s: duz(gecis.aday), yol: yolYaz(gecis.aday.noktalar) } }), onceki: onceki && duz(onceki), otoKapali, sonOlcum, gizli, supheli }));
+  }
+  function geriYukle(d) {
+    const yol = s => yolAc(oku(YOL + s.baslangic) || ''), bas = yol(d.s).slice(0, d.yazili); aktif = canlandir(d.s, bas.concat(yolAc(d.kuyruk || ''))); yazili = bas.length; deneme = false; sonBiten = null;
+    gecis = d.gecis ? Object.assign(new Gecis(), d.gecis, { aday: d.gecis.aday && canlandir(d.gecis.aday.s, yolAc(d.gecis.aday.yol)) }) : null; onceki = d.onceki ? canlandir(d.onceki, yol(d.onceki)) : null;
+    otoKapali = !!d.otoKapali; sonOlcum = d.sonOlcum || 0; gizli = (d.gizli || 0) + Math.max(0, Date.now() - d.t); supheli = d.supheli || null;
+  }
+  const surdur = d => { geriYukle(d); sahipOl(); surenYaz(); dinle(); };
+  const taban = () => { if (deneme) return; kaydet(aktif); yazili = aktif.noktalar.length; surenYaz(); };
+
+  // ---- konum ----
+  const birak = () => { if (izle !== null) navigator.geolocation.clearWatch(izle); izle = null; };
+  function dinle() {
+    birak(); if (!aktif || deneme || !navigator.geolocation) return; sonCevap = Date.now();
+    izle = navigator.geolocation.watchPosition(p => {
+      const t = Date.now(), yas = t - p.timestamp; sonCevap = t; izinRed = false; if (yas > 15000 && yas < 864e5) return;      // iPhone sayfaya dönünce önce eski bir konumu verebiliyor
+      konumGeldi(t, p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+    }, e => { if (e.code === 1) izinRed = true; }, { enableHighAccuracy: true });
+  }
   function konumGeldi(t, la, lo, h) {
-    if (!aktif) return; const s = aktif, n = s.ekle(t, la, lo, h);
-    if (n) { ses(n === 7 ? 'Yedinci şavt tamamlandı. ' + (s.tur === TAVAF ? 'Tavafın bitti. Allah kabul etsin.' : "Sa'yin bitti. Allah kabul etsin. Umredeysen, ihramdan çıkmak için saçını kestirmeyi unutma.") : `${SIRA[n] || n + '.'} şavt tamamlandı.`); if (n === 7 && s.tur === SAY && !deneme) { const d = depo(); d.sac = Date.now(); yaz(d); } }
+    if (!aktif) return; const s = aktif;
+    if (!deneme && h <= 40) { const g = (sonOlcum ? t - sonOlcum : gizli) / 1000, b = boslukVar(s, g, la, lo); if (b) { if (!supheli) haberVer('Sayım durmuştu. Kaçıncı şavtta olduğunu kontrol et.'); supheli = { sn: Math.round(g + (supheli ? supheli.sn : 0)), enCok: b + (supheli ? supheli.enCok : 0) }; } sonOlcum = t; gizli = 0; }
+    const n = s.ekle(t, la, lo, h);
+    if (n) { haberVer(n === 7 ? 'Yedinci şavt tamamlandı. ' + (s.tur === TAVAF ? 'Tavafın bitti. Allah kabul etsin.' : "Sa'yin bitti. Allah kabul etsin. Umredeysen, ihramdan çıkmak için saçını kestirmeyi unutma.") : `${SIRA[n] || n + '.'} şavt tamamlandı.`); if (n === 7 && s.tur === SAY && !deneme) { const d = depo(); d.sac = Date.now(); yaz(d); } }
     if (s.tur === TAVAF) { gecis = gecis || new Gecis(); if (gecis.ekle(t, la, lo, h) && s.bitti && !otoKapali && ayarlar().otoSay) window.Android.sayeGec(); }
     else if (onceki) { onceki.ekle(t, la, lo, h); if (s.savt > 0) onceki = null; }
-    if (++sayac % 60 === 0) kaydet(aktif, deneme);
+    surenYaz();
+  }
+  function uyan() {
+    if (document.hidden) { gizliBas = gizliBas || Date.now(); surenYaz(); return; }
+    if (aktif && !deneme && gizliBas && Date.now() - gizliBas > 108e5) { surenYaz(); birak(); aktif = onceki = gecis = null; gizliBas = 0; }      // 3 saatten uzun kapalı kaldı: sürdürmez, ana sayfada sorar
+    if (gizliBas) { gizli += Date.now() - gizliBas; gizliBas = 0; } ekranTut(); if (zilAg && zilAg.state !== 'running') zilAg.resume().catch(() => { });
+    if (deneme) return; const d = surenOku(); if (aktif && baskasinda()) { if (d) surdur(d); else { birak(); aktif = onceki = gecis = null; } } else if (aktif) dinle(); else ilkSurdur();      // görünen sekme sayar
+  }
+  // son 20 dakikada kesildiyse kendiliğinden sürer, eskiyse ana sayfada sorulur
+  function ilkSurdur() { const d = !aktif && !document.hidden && surenOku(); if (d && Date.now() - d.t < 12e5) surdur(d); }
+  document.addEventListener('visibilitychange', uyan); addEventListener('pageshow', e => { if (e.persisted) uyan(); }); addEventListener('pagehide', () => surenYaz());
+  setInterval(() => { if (aktif && !deneme && !document.hidden && Date.now() - sonCevap > 30000) dinle(); }, 5000);      // konum gelmez olduysa yeniden iste
+
+  // ---- haber: ses, zil, titreşim ----
+  const SIRA = ['', 'Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci', 'Altıncı', 'Yedinci', 'Sekizinci', 'Dokuzuncu']; let sonSoz = null, zilAg = null;
+  function ses(metin) {
+    if (!ayarlar().sesli) return; try { const S = speechSynthesis; if (sonSoz && (S.speaking || S.pending)) S.cancel(); if (S.paused) S.resume(); const u = sonSoz = new SpeechSynthesisUtterance(metin.replace(/şavt/g, 'şaft').replace(/Sa'y/g, 'Say').replace(/Safâ/g, 'Safa')); u.lang = 'tr-TR'; S.speak(u); } catch (e) { /* ses yok */ }
+  }
+  function zilHazirla() { if (!ayarlar().zil || zilAg) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; zilAg = new (window.AudioContext || window.webkitAudioContext)(); zilAg.resume().catch(() => { }); } catch (e) { zilAg = null; } }
+  function zil() {
+    if (!ayarlar().zil || !zilAg) return; try { const t = zilAg.currentTime; for (const [f, g, s] of [[880, 0.24, 1.7], [1318, 0.11, 1.2], [2637, 0.04, 0.6]]) { const o = zilAg.createOscillator(), k = zilAg.createGain(); o.frequency.value = f; k.gain.setValueAtTime(1e-4, t); k.gain.exponentialRampToValueAtTime(g, t + 0.02); k.gain.exponentialRampToValueAtTime(1e-4, t + s); o.connect(k); k.connect(zilAg.destination); o.start(t); o.stop(t + s); } } catch (e) { /* ses yok */ }
+  }
+  function haberVer(metin) { if (ayarlar().titresim && navigator.vibrate) navigator.vibrate([250, 120, 250]); zil(); ses(metin); }
+  // iPhone ilk sesi yalnız dokunma sırasında açar: ilk dokunuşta sessiz bir söz söylenir
+  addEventListener('click', () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) { /* ses yok */ } }, { once: true, capture: true });
+
+  // ---- ekranı açık tutma (iPhone: Safari'de iOS 16.4, ana ekrandan açılınca 18.4 ve sonrası) ----
+  let ekranIste = false, ekranKilit = null, ekranOlmadi = false;
+  async function ekranTut() {
+    if (!ekranIste) { const k = ekranKilit; ekranKilit = null; if (k) k.release().catch(() => { }); return; } if (document.hidden || ekranKilit) return;
+    try {
+      const k = await navigator.wakeLock.request('screen'); if (!ekranIste || ekranKilit) return void k.release().catch(() => { }); ekranKilit = k; ekranOlmadi = false;
+      k.addEventListener('release', () => { if (ekranKilit === k) { ekranKilit = null; if (!document.hidden) setTimeout(ekranTut, 1500); } });
+    } catch (e) { if (!document.hidden) ekranOlmadi = true; }
+  }
+  addEventListener('click', () => { if (ekranIste && !ekranKilit) ekranTut(); }, true);      // iPhone ilk izni yalnız dokunma sırasında verir
+
+  // ---- telefonun baktığı yön ----
+  // iPhone'da alfa'nın sıfırı rastgeledir: dönüş oradan, kuzey pusuladan (webkitCompassHeading) alınır. İzin yalnız dokunma sırasında istenebilir.
+  const YE = typeof DeviceOrientationEvent === 'undefined' ? null : DeviceOrientationEvent, IZINLI = !!YE && typeof YE.requestPermission === 'function', YON_OLAY = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', SAPMA = 3.6;      // Mekke'de pusula kuzeyi gerçek kuzeyin doğusunda
+  let yonAcik = false, yonIzin = !IZINLI, yonRed = false, yonBekler = null, yonDeger = '', yonFark = null, yonT = 0, yonKaba = true;
+  function yonOlay(e) {
+    if (e.alpha == null) return; const a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : window.orientation || 0, q = yonHesap(e.alpha, e.beta, e.gamma, a), p = e.webkitCompassHeading; let y = q.yon + SAPMA, g = 2;
+    if (typeof p === 'number') {
+      // dimdik tutulan telefonda pusula güvenilmez; hiç yön yokken yine de kabaca başlatılır, telefon biraz yatınca düzelir
+      const d = e.webkitCompassAccuracy, t = performance.now(), iyi = q.yatay > 0.3; if (p >= 0 && !(d < 0) && (iyi || (yonKaba && q.yatay > 0.05 && Math.abs(aci180(q.ust - q.yon)) < 90))) { if (iyi && yonKaba) { yonKaba = false; yonFark = null; } const f = aci180(p - q.ust); yonFark = yonFark === null ? f : aci180(yonFark + aci180(f - yonFark) * Math.min(1, (t - yonT) / 1500)); yonT = t; } if (yonFark === null) return; y += yonFark; g = d > 25 ? 1 : 2;
+    } else if (YON_OLAY === 'deviceorientation' && !e.absolute) return;
+    yonDeger = `${((y % 360) + 360) % 360},${q.egim},${g}`;
+  }
+  const yonDinle = () => { removeEventListener(YON_OLAY, yonOlay); if (yonAcik && yonIzin) addEventListener(YON_OLAY, yonOlay); };
+  function yonIste() {
+    if (yonIzin || yonRed || !IZINLI) return Promise.resolve(yonIzin); if (yonBekler) return yonBekler;
+    return yonBekler = YE.requestPermission().then(s => { yonIzin = s === 'granted'; yonRed = s === 'denied'; yonDinle(); return yonIzin; }, () => false).then(s => { yonBekler = null; return s; });
   }
 
   window.Android = {
     sahte: true,
     durum() {
-      const o = { calisiyor: !!aktif, deneme, sonBiten, izin: true, gpsAcik: true, geriAlinir: !!onceki, safada: !!(gecis && gecis.safada), sacBekliyor: depo().sac || 0 };
-      if (aktif) Object.assign(o, { tur: aktif.tur === TAVAF ? 'tavaf' : 'say', savt: aktif.savt, basladi: aktif.basladi, ilerleme: aktif.ilerleme, guven: aktif.guven, hassasiyet: aktif.sonHassasiyet, uzaklik: aktif.sonUzaklik, uyari: aktif.uyari, baslangic: aktif.baslangic, elle: aktif.elleDuzeltme, noktaSayisi: aktif.noktalar.length });
+      const d = depo(), o = { calisiyor: !!aktif, deneme, sonBiten, izin: !izinRed, gpsAcik: true, geriAlinir: !!onceki, safada: !!(gecis && gecis.safada), sacBekliyor: d.sac || 0, supheli: deneme ? null : supheli, hizada: !!aktif && hizada(aktif), ekranKapanabilir: ekranOlmadi, yas: aktif && !deneme ? Math.round((Date.now() - (sonOlcum || aktif.baslangic)) / 1000) : 0 };
+      if (aktif) Object.assign(o, { tur: aktif.tur === TAVAF ? 'tavaf' : 'say', savt: aktif.savt, basladi: aktif.basladi, ilerleme: aktif.ilerleme, guven: aktif.guven, hassasiyet: aktif.sonHassasiyet, uzaklik: aktif.sonUzaklik, uyari: izinRed && !deneme ? 'Konum izni verilmedi, sayamıyorum.' : aktif.uyari, baslangic: aktif.baslangic, elle: aktif.elleDuzeltme, noktaSayisi: aktif.noktalar.length });
+      else { const y = surenOku(); if (y) o.yarim = { tur: y.s.tur === TAVAF ? 'tavaf' : 'say', savt: y.s.savt, baslangic: y.s.baslangic, baska: Date.now() - y.t < 15000 }; }
       return JSON.stringify(o);
     },
     noktalar(bas) { return JSON.stringify(aktif ? aktif.noktalar.slice(bas) : []); },
     basla(tur, d) {
-      this.bitir(); aktif = new Sayac(tur === 'say' ? SAY : TAVAF, Date.now()); deneme = !!d; onceki = null; gecis = null; otoKapali = false; sonBiten = null;
-      if (!deneme && navigator.geolocation) izle = navigator.geolocation.watchPosition(p => konumGeldi(Date.now(), p.coords.latitude, p.coords.longitude, p.coords.accuracy), () => { }, { enableHighAccuracy: true });
+      if (!d) this.yarimiKapat(); this.bitir(); aktif = new Sayac(tur === 'say' ? SAY : TAVAF, Date.now()); deneme = !!d; otoKapali = false; sonBiten = null; yazili = sonOlcum = gizli = 0; supheli = null; if (deneme) return;
+      izinRed = false; sahipOl(); surenYaz(); dinle(); zilHazirla(); ses(tur === 'say' ? "Sa'y sayımı hazır." : 'Tavaf sayımı hazır.'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
     },
     bitir() {
-      if (izle !== null) { navigator.geolocation.clearWatch(izle); izle = null; }
-      if (aktif) sonBiten = kaydet(aktif, deneme);
-      aktif = null; onceki = null; gecis = null; deneme = false;
+      birak(); if (aktif) { sonBiten = kaydet(aktif, deneme); if (!deneme) sil(SUREN); }
+      aktif = null; onceki = null; gecis = null; deneme = false; supheli = null;
     },
-    devamEt() { }, yarimiKapat() { },
+    devamEt() { const d = !aktif && surenOku(); if (d) surdur(d); },
+    yarimiKapat() { const d = !aktif && surenOku(); if (!d) return; geriYukle(d); kaydet(aktif); sil(SUREN); aktif = onceki = gecis = null; supheli = null; },
     sayeGec() {
       const t = aktif; if (!t || t.tur !== TAVAF) return; kaydet(t, deneme); const y = gecis && gecis.aday && gecis.aday.baslangic !== t.baslangic ? gecis.aday : new Sayac(SAY, Math.max(t.baslangic + 1, t.noktalar.length ? t.noktalar[t.noktalar.length - 1][0] : 0));
-      onceki = t; gecis = null; aktif = y; ses(y.basladi ? "Safâ'dasın. Sa'y sayımı başladı." : "Sa'ye geçildi. Safâ'ya varınca sayım başlar.");
+      onceki = t; gecis = null; aktif = y; yazili = 0; supheli = null; taban(); ses(y.basladi ? "Safâ'dasın. Sa'y sayımı başladı." : "Sa'ye geçildi. Safâ'ya varınca sayım başlar.");
     },
-    geriAl() { if (!onceki) return; this.oturumSil(String(aktif.baslangic)); otoKapali = true; aktif = onceki; onceki = null; gecis = null; },
+    geriAl() { if (!onceki) return; const id = String(aktif.baslangic); otoKapali = true; aktif = onceki; onceki = null; gecis = null; if (!deneme) this.oturumSil(id); taban(); },
     sacKesildi() { const d = depo(); delete d.sac; yaz(d); },
-    elle(f) { aktif && aktif.elle(f); },
-    buradanBasla() { aktif && aktif.buradanBasla(); },
+    elle(f) { if (aktif) { aktif.elle(f); supheli = null; surenYaz(); } },
+    buradanBasla() { if (aktif) { aktif.buradanBasla(); surenYaz(); } },
+    // kesintiden sonra kullanıcının söylediği şavt (1: birinci şavtta … 8: yedisi bitti); null: sayı doğru
+    savtSec(n, gecti) {
+      if (!aktif) return; supheli = null;
+      if (n != null) savtKur(aktif, n, gecti); surenYaz();
+    },
     simule(t, la, lo, h) { if (aktif && deneme) konumGeldi(t, la, lo, h); },
     ayarlar() { return JSON.stringify(ayarlar()); },
     ayarKaydet(j) { const d = depo(); d.ayar = JSON.parse(j); yaz(d); },
-    sesDene() { ses('Üçüncü şavt tamamlandı'); },
-    oturumlar() { return JSON.stringify(Object.values(depo().oturumlar).sort((a, b) => b.baslangic - a.baslangic).map(o => { const k = Object.assign({}, o); delete k.noktalar; return k; })); },
-    oturum(id) { return JSON.stringify(depo().oturumlar[id] || null); },
-    oturumSil(id) { const d = depo(); delete d.oturumlar[id]; yaz(d); },
-    izinVar() { return true; }, izinIste() { }, ayarlariAc() { }, gpsAyariAc() { }, donebilir() { },
-    ekranAcik(a) {      // tarayıcıda her şey yalnız ekran açıkken sürer
-      this._ek = a; if (!a) { if (this._uy) this._uy.release().catch(() => { }); this._uy = null; } else if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(k => { if (this._uy) this._uy.release().catch(() => { }); this._uy = k; if (!this._ek) this.ekranAcik(false); }).catch(() => { });
-      if (!this._ekD) { this._ekD = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && this._ek) this.ekranAcik(true); }); }
-    },
+    sesDene() { zilHazirla(); haberVer('Üçüncü şavt tamamlandı'); },
+    oturumlar() { const sn = aktif && !deneme ? String(aktif.baslangic) : (surenOku() || { s: {} }).s.baslangic; return JSON.stringify(Object.values(depo().oturumlar).filter(o => o.id !== String(sn)).sort((a, b) => b.baslangic - a.baslangic)); },
+    oturum(id) { const o = depo().oturumlar[id]; return JSON.stringify(o ? Object.assign({}, o, { noktalar: yolAc(oku(YOL + id) || '') }) : null); },
+    oturumSil(id) { const d = depo(); delete d.oturumlar[id]; sil(YOL + id); yaz(d); },
+    izinVar() { return !izinRed; },
+    izinIste() { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(() => { izinRed = false; if (window.izinSonucu) window.izinSonucu(); }, e => { izinRed = e.code === 1; if (window.izinSonucu) window.izinSonucu(); }, { enableHighAccuracy: true, timeout: 20000 }); },
+    ayarlariAc() { }, gpsAyariAc() { }, donebilir() { },
+    ekranAcik(a) { ekranIste = !!a; ekranTut(); },
     kenarlar() { return '0,0,0,0'; },
-    // telefonun baktığı yön (tarayıcı izin verirse)
-    yonVar() { return 'ondeviceorientationabsolute' in window && navigator.maxTouchPoints > 0; },
-    yonBasla() { if (this._y) return; this._y = e => { if (e.alpha == null) return; const a = e.alpha / RAD2, b = e.beta / RAD2, g = e.gamma / RAD2, cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g), d = -(cA * sG + sA * sB * cG) - cB * sA, k = -(sA * sG - cA * sB * cG) + cB * cA; this._yon = `${((Math.atan2(d, k) * RAD2) + 360) % 360},${Math.asin(Math.max(-1, Math.min(1, -cB * cG))) * RAD2},2`; }; window.addEventListener('deviceorientationabsolute', this._y); },
-    yonDur() { if (this._y) window.removeEventListener('deviceorientationabsolute', this._y); this._y = null; this._yon = ''; },
-    yon() { return this._yon || ''; },
+    yonVar() { return navigator.maxTouchPoints > 0 && !yonRed && (IZINLI || 'ondeviceorientationabsolute' in window); },
+    yonIste,
+    yonBasla() { if (yonAcik) return; yonAcik = true; yonFark = null; yonKaba = true; yonDinle(); },
+    yonDur() { yonAcik = false; yonDeger = ''; yonDinle(); },
+    yon() { return yonDeger; },
     bellek() { return (navigator.deviceMemory || 4) * 1024; },
-    surum() { return 'tarayıcı'; },
+    surum() { return '2.2, tarayıcı'; },
   };
-  const RAD2 = 180 / Math.PI;
+  ilkSurdur();
 })();
 if (typeof module === 'object' && module && module.exports) module.exports = SahteSayac;

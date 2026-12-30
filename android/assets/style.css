@@ -111,7 +111,12 @@ select { background: var(--dolgu); border: 1px solid var(--cizgi); border-radius
 
 /* Kilit, soru, bildiri */
 #kilit { position: fixed; inset: 0; z-index: 50; background: #000; color: #d9c79f; display: grid; place-items: center; touch-action: none; } .kilit-ic { text-align: center; } #kilitAd { font: 700 26px Amiri, Georgia, serif; } #kilitSayi { display: block; font-size: 150px; line-height: 1; font-weight: 800; color: #efe2c4; } #btnKilitAc { display: block; margin: 44px auto 0; padding: 16px 26px; border-radius: 30px; border: 1.5px solid #6f6248; position: relative; overflow: hidden; } #btnKilitAc i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(217, 199, 159, .28); }
-#soru { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .5); display: grid; place-items: center; padding: 22px; } .soru-ic { padding: 20px; max-width: 420px; background: var(--kart); } .soru-ic h3 { font: 700 23px/1.25 Amiri, Georgia, serif; } .soru-ic p { margin: 0 0 16px; } #soruDugme { display: flex; flex-direction: column; gap: 8px; }
+/* Cep modu (tarayıcı): kara ekran, kaydırınca açılır, dokunulmazsa söner */
+#kilit .kilit-ic { transition: transform 3s, opacity 1.2s; padding: 0 20px; } #cepYazi { margin: 14px auto 0; max-width: 300px; min-height: 48px; font-size: 17px; color: #b9a880; } .dikkat #cepYazi { color: #f0b36a; font-weight: 700; } .kilit-ic small { display: block; margin-top: 14px; font-size: 13.5px; color: #8b7d5e; }
+#cepKay { --git: 0; position: relative; width: min(290px, 74vw); height: 64px; margin: 22px auto 0; border-radius: 32px; border: 1.5px solid #5d523b; } #cepKay span { position: absolute; inset: 0 14px 0 66px; display: grid; place-items: center; font-size: 15.5px; color: #a89871; opacity: calc(1 - var(--git) * 1.6); }
+#cepKay button { position: absolute; left: 4px; top: 2.5px; width: 56px; height: 56px; border-radius: 50%; background: #d9c79f; color: #14110c; display: grid; place-items: center; touch-action: none; transition: transform .25s; } #cepKay svg { width: 26px; height: 26px; transform: scaleX(-1); }
+#kilit.los .kilit-ic { opacity: .34; } #kilit #cepKay, #kilit small { transition: opacity 1.2s; } #kilit.los #cepKay, #kilit.los small { opacity: 0; }
+#soru { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .5); display: grid; place-items: center; padding: 22px; } .soru-ic { padding: 20px; max-width: 420px; background: var(--kart); } .soru-ic h3 { font: 700 23px/1.25 Amiri, Georgia, serif; } .soru-ic p { margin: 0 0 16px; } #soruDugme { display: flex; flex-direction: column; gap: 8px; } #soruYazi { white-space: pre-line; } #soruDugme.iki { display: grid; grid-template-columns: 1fr 1fr; } #soruDugme.iki .dugme { padding: 10px 8px; }
 #bildiri { position: fixed; left: 16px; right: 16px; width: fit-content; margin: 0 auto; top: calc(var(--ust) + 112px); z-index: 60; background: rgba(20, 16, 11, .95); color: #f5ecd9; padding: 11px 18px; border-radius: 14px; font-weight: 600; text-align: center; border: 1px solid rgba(228, 198, 140, .25); display: flex; align-items: center; gap: 14px; } #e-sayim:not([hidden]) ~ #bildiri { right: calc(var(--sag) + 78px); }
 #bildiri button { color: #e4c07a; font-weight: 800; padding: 6px 4px; }
 
@@ -123,3 +128,7 @@ select { background: var(--dolgu); border: 1px solid var(--cizgi); border-radius
   .ana-alt { position: absolute; right: calc(var(--sag) + 12px); bottom: calc(var(--altk) + 10px); align-self: end; width: 46%; max-height: calc(100% - var(--ust) - 76px); overflow: auto; } #haritaKutu .yuvarlak { left: calc(var(--sol) + 14px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Tarayıcı ve iPhone ana ekranı: uzun basınca seçme/menü çıkmasın; açık renkli sayfalarda saat ve pil okunsun */
+button, label, #kilit, #dostlar, .tutamac, canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.evde .sayfa::before { content: ""; position: fixed; z-index: 6; top: 0; left: 0; right: 0; height: var(--ust); background: #14110c; }
+@media (max-height: 480px) { #kilitSayi { font-size: 92px; } #cepYazi { margin-top: 6px; min-height: 26px; } #cepKay { margin-top: 10px; } #kilit small { display: none; } }

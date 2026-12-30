@@ -108,14 +108,14 @@ public class Sayac {
             guncelleIlerleme();
             return;
         }
-        double dt = Math.max(0.05, Math.min(30, (zaman - ft) / 1000.0));
+        double ara = (zaman - ft) / 1000.0, dt = Math.max(0.05, Math.min(30, ara));
         ft = Math.max(ft, zaman);
         fr += (r - fr) * Math.min(1, dt / 25); fh += (h - fh) * Math.min(1, dt / 15);
         double R = Math.max(9, fr), m = RAD / R;             // m: 1 metre kaç derece
         double zor = Math.max(0, Math.min(1, (fh / R - 0.2) / 0.35));     // 0 rahat, 1 Kâbe'ye çok yakın ya da GPS zayıf
         guven = 1 - zor;
-        // ileri taşı (konum kesilirse en çok 12 saniyelik yol tahmin edilir)
-        fx += fv * Math.min(12, dt);
+        // ileri taşı; uzun kesintide yürümeyi sürdürdüğü varsayılır: durmuş da olsa 300 dereceye kadar ilerlemiş de olsa doğru tura oturur
+        fx += ara > 24 ? Math.min(125, Math.max(fv, 0.9 * m) * ara / 2) : fv * Math.min(12, dt);
         double q = Math.pow((0.35 - 0.25 * zor) * m, 2), t2 = dt * dt;
         double a = fa + 2 * fb * dt + fc * t2 + q * t2 * t2 / 4, b = fb + fc * dt + q * t2 * dt / 2, c = fc + q * t2;
         // ölçümle düzelt
@@ -132,11 +132,12 @@ public class Sayac {
         }
         tersSure = fv / m < -0.35 ? tersSure + dt : 0;
         if (tersSure > 8) uyari = "Ters yöne gidiyor gibisin (Kâbe solunda kalmalı)";
+        if (ara > 10) turBasi = 0;      // ölçüm kesildi: turun ne zaman başladığı bilinmiyor, süresine bakılmaz
         // hizayı 2 metre geçince say; bu sürede atılması imkânsız bir tur ise GPS kaymasıdır, sayma
         if (Math.floor((fx - kayma - 2 * m) / 360.0) > savt) {
             double sure = turBasi > 0 ? (zaman - turBasi) / 1000.0 : 1e9, yol = 2 * Math.PI * fr;
             if (sure < 2 * Math.PI * Math.max(8, fr * 0.7) / 2.2 || (enKisaTur > 0 && sure < 0.5 * enKisaTur && yol / sure > 1.3 && fr < 3 * fh)) kayma += 360;
-            else { if (turBasi > 0) enKisaTur = enKisaTur > 0 ? Math.min(enKisaTur, sure) : sure; turBasi = zaman; savt++; }
+            else { if (turBasi > 0) enKisaTur = enKisaTur > 0 ? Math.min(enKisaTur, sure) : sure; turBasi = ara > 10 ? 0 : zaman; savt++; }
         }
         guncelleIlerleme();
     }

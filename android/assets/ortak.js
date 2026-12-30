@@ -40,7 +40,7 @@ const OrtakAg = (() => {
     }
     ac() { this.acik = true; this.hat = SUNUCU.map(adres => ({ adres, hazir: false, s: null, bekle: 2 })); for (const h of this.hat) this.baglan(h); this.saat = setInterval(() => { for (const h of this.hat) if (h.s && h.s.readyState === 1) { if (Date.now() - h.son > 50000) h.s.close(); else if (Date.now() - h.son > 15000 || Date.now() - (h.gon || 0) > 30000) { h.gon = Date.now(); h.s.send(paket(0xC0)); } } }, 8000); }
     baglan(h) {
-      if (!this.acik) return; let g = new Uint8Array(0), s; const yeniden = () => { if (h.s !== s) return; h.s = null; h.hazir = false; if (this.acik) { setTimeout(() => this.baglan(h), h.bekle * 1000); h.bekle = Math.min(30, h.bekle * 2); } };
+      if (!this.acik) return; let g = new Uint8Array(0), s; const yeniden = () => { if (h.s !== s) return; h.s = null; h.hazir = false; if (this.acik) { setTimeout(() => { if (!h.s) this.baglan(h); }, h.bekle * 1000); h.bekle = Math.min(30, h.bekle * 2); } };
       try { s = h.s = new WebSocket(h.adres, 'mqtt'); } catch (e) { return; } s.binaryType = 'arraybuffer'; h.son = Date.now(); s.onclose = yeniden; s.onerror = () => { try { s.close(); } catch (e) { /* kapalı */ } };
       s.onopen = () => s.send(paket(0x10, metin('MQTT'), [4, 2, 0, 60], metin('ts' + onalti(rast(8), 8))));
       s.onmessage = o => {
@@ -50,6 +50,8 @@ const OrtakAg = (() => {
         }
       };
     }
+    // telefon sayfayı uyutup uyandırdıysa ölü bağlantıyı beklemeden yeniden kurar
+    uyan() { if (this.acik) for (const h of this.hat) if (!h.s || h.s.readyState > 1 || Date.now() - h.son > 12000) { const e = h.s; h.s = null; h.hazir = false; h.bekle = 2; if (e) try { e.close(); } catch (x) { /* kapalı */ } this.baglan(h); } }
     async kapat() { if (!this.acik) return; await this.gonder('H', 0); this.acik = false; clearInterval(this.saat); for (const h of this.hat) if (h.s) h.s.close(); }
     get bagli() { return this.hat.some(h => h.hazir); }
     json(simdi = Date.now()) { return { acik: true, kod: this.kod, ad: this.ad, bagli: this.bagli, renk: this.renk, ben: this.h >= 0 ? { lat: this.lat, lon: this.lon, h: this.h, yas: simdi - this.sonKonum } : undefined, uyeler: [...this.uyeler.values()].map(u => ({ id: u.id, ad: u.ad, durum: u.durum, gorunus: u.gorunus, renk: u.renk, yas: simdi - u.geldi, lat: u.lat, lon: u.lon, h: u.h })) }; }
@@ -60,17 +62,23 @@ const OrtakAg = (() => {
 // ---------- Tarayıcıda telefon köprüsünün yerine geçen kısım ----------
 (function () {
   if (typeof window === 'undefined' || !window.Android || !window.Android.sahte) return;
-  const ANAHTAR = 'tavafSayaciOrtak', SURE = 12 * 36e5; let ag = null, izle = null, son = 0, saat = null;
+  const ANAHTAR = 'tavafSayaciOrtak', SURE = 12 * 36e5; let ag = null, izle = null, son = 0, saat = null, kayitli = 0;
   const oku = () => { try { return JSON.parse(localStorage.getItem(ANAHTAR)) || {}; } catch (e) { return {}; } }, yaz = d => { try { localStorage.setItem(ANAHTAR, JSON.stringify(d)); } catch (e) { /* saklanamıyor */ } };
   const durum = () => { const d = JSON.parse(window.Android.durum()); return d.calisiyor && !d.deneme && d.basladi ? (d.tur === 'say' ? 's' : 't') + Math.min(99, d.savt) : ''; };
+  function dinle() {
+    if (izle !== null) navigator.geolocation.clearWatch(izle); izle = null; if (!ag || !navigator.geolocation) return;
+    izle = navigator.geolocation.watchPosition(p => { son = Date.now(); if (!ag) return; ag.konum(son, p.coords.latitude, p.coords.longitude, p.coords.accuracy, durum()); if (son - kayitli > 20000) { kayitli = son; const d = oku(); if (d.kod === ag.kod) yaz(Object.assign(d, { canli: son })); } }, e => { if (e.code === 1 && window.bildir) bildir('Konum izni verilmedi, arkadaşların seni göremez.', 6000); }, { enableHighAccuracy: true, maximumAge: 2000 });
+  }
+  document.addEventListener('visibilitychange', () => { if (ag && !document.hidden) { ag.uyan(); dinle(); } });
   Object.assign(window.Android, {
     ortakDurum() { if (ag) return JSON.stringify(ag.json()); const d = oku(); return JSON.stringify({ acik: false, ad: d.ad || '', yarim: d.kod && d.bitis > Date.now() ? d.kod : undefined }); },
     async ortakBasla(kod, ad, gorunus) {
       const e = oku(), k = OrtakAg.kodTemizle(kod); this.ortakBitir(); const a = ag = new OrtakAg.Ag(k || OrtakAg.kodUret(), ad, k && k === e.kod ? e.id : undefined, gorunus);      // aynı koda dönünce aynı kişi olarak görün
-      yaz({ kod: a.kod, id: a.id, ad: a.ad, bitis: Date.now() + SURE }); await a.kur(); if (ag !== a) return; a.ac(); clearTimeout(saat); saat = setTimeout(() => this.ortakBitir(), SURE);
-      if (navigator.geolocation) izle = navigator.geolocation.watchPosition(p => { son = Date.now(); if (ag) ag.konum(son, p.coords.latitude, p.coords.longitude, p.coords.accuracy, durum()); }, () => { }, { enableHighAccuracy: true, maximumAge: 2000 });
+      const bitis = k && k === e.kod && e.bitis > Date.now() ? e.bitis : Date.now() + SURE; yaz({ kod: a.kod, id: a.id, ad: a.ad, bitis, gorunus, canli: Date.now() }); await a.kur(); if (ag !== a) return; a.ac(); clearTimeout(saat); saat = setTimeout(() => this.ortakBitir(), bitis - Date.now()); dinle();
     },
     ortakBitir() { if (izle !== null) { navigator.geolocation.clearWatch(izle); izle = null; } clearTimeout(saat); if (ag) { ag.kapat(); ag = null; } const d = oku(); yaz({ ad: d.ad }); },
+    // sayfa yenilendiyse (son 3 dakika) paylaşım kaldığı yerden sürer
+    ortakSurdur() { const d = oku(); if (ag || !d.kod || !(d.bitis > Date.now()) || !(Date.now() - d.canli < 18e4)) return false; this.ortakBasla(d.kod, d.ad, d.gorunus); return true; },
     davet() { return ''; },
     paylas(yazi) { if (navigator.share) navigator.share({ text: yazi }).catch(() => { }); else if (navigator.clipboard) navigator.clipboard.writeText(yazi).then(() => window.bildir && bildir('Kopyalandı')).catch(() => { }); }
   });

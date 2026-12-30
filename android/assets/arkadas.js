@@ -120,7 +120,8 @@ const Arkadas = (() => {
     $('#btnArkadas').onclick = () => { if (ornek) bildir('Bunlar örnek arkadaş. Kendi grubunu ana sayfadaki Arkadaş bölümünden kurarsın.', 5000); else goster('e-arkadas'); };
     Object.assign(ISLER, { grup: () => goster('e-arkadas'), grupBitir: bitir, grupDevam: () => ac(d.yarim, d.ad || 'Arkadaş'), grupUnut: () => { A.ortakBitir(); setTimeout(anaYenile, 80); } }); let n = 0; setInterval(() => { if (uyanik && !document.hidden && (ekran === 'e-arkadas' || ++n % 3 === 0)) Arkadas.yenile(); }, 200);
     // davet bağlantısı: kod yazılı gelir, katılmak için yine düğmeye basılır
-    window.davetGeldi = () => davet(A.davet()); const k = (location.hash.match(/kod=([^&]+)/) || [])[1]; if (k) history.replaceState(null, '', location.pathname + location.search); davet(A.davet() || k);
+    const adres = () => { const k = (location.hash.match(/kod=([^&]+)/) || [])[1]; if (k) history.replaceState(null, '', location.pathname + location.search); return k; };
+    window.davetGeldi = () => davet(A.davet()); davet(A.davet() || adres()); addEventListener('hashchange', () => davet(adres()));      // sayfa açıkken bağlantıya dokunulunca sayfa yeniden açılmaz
   }
   function davet(kod) {
     const k = OrtakAg.kodTemizle(kod || ''); if (k.length !== OrtakAg.BOY) return; $('#gKod').value = kodYaz(k); $('#btnGrupKatil').classList.add('altin'); $('#btnGrupKur').classList.remove('altin'); goster('e-arkadas'); if (d.acik && d.kod !== k) bildir('Zaten bir gruptasın. Yeni gruba geçmek için önce paylaşımı durdur.', 6000);

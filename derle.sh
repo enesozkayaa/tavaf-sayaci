@@ -12,6 +12,7 @@ PLAT=$A/sdk/platforms/android-34/android.jar
 export JAVA_HOME="$(cygpath -w "$A/jdk")"
 export PATH="$J:$PATH"
 rm -rf build/apk && mkdir -p build/apk/gen build/apk/sinif build/apk/dex
+node araclar/cevrimdisi.js      # tarayıcı sürümünün internetsiz dosya listesi
 echo "1) Kaynaklar"
 "$BT/aapt2.exe" compile --dir android/res -o build/apk/res.zip
 "$BT/aapt2.exe" link -o build/apk/ham.apk -I "$PLAT" --manifest android/AndroidManifest.xml -A android/assets \

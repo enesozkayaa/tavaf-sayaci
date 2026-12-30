@@ -18,7 +18,7 @@ let ayar = json(A.ayarlar()) || {}, ekran = 'e-ana', bekleyenTur = null; const d
 function goster(id) {
   $$('.ekran').forEach(e => e.hidden = e.id !== id); ekran = id; $('#' + id).scrollTop = 0; const s = id === 'e-sayim';
   if (s) { sayimDur(); sayimYenile(); if (ekran === id) sayimZ = setInterval(sayimYenile, oynatici() ? 200 : 700); } else sayimDur(); if (ekran !== id) return;
-  A.ekranAcik(s ? !!ayar.ekranAcik || !!oynatici() || TARAYICI : id === 'e-arkadas'); A.donebilir(s); if (s) bakisKur(); else if (id === 'e-arkadas') A.yonBasla(); else A.yonDur();
+  A.ekranAcik(s ? !!ayar.ekranAcik || !!oynatici() || TARAYICI : id === 'e-arkadas' || (TARAYICI && Tarayici.acikKalsin())); A.donebilir(s); if (s) bakisKur(); else if (id === 'e-arkadas') A.yonBasla(); else A.yonDur();
   if (id === 'e-ana') anaYenile(); if (id === 'e-kayitlar') kayitlariGoster(); if (id === 'e-ayarlar') ayarlariGoster(); if (id === 'e-dualar') dualariGoster(); if (id === 'e-rehber') rehberGoster(); if (id === 'e-deneme') denemeGoster(); if (id === 'e-arkadas') Arkadas.sayfa(); if (id !== 'e-kayit') oynatDur();
   sahneSec(); alanOlc();
 }
@@ -42,7 +42,7 @@ function bildir(yazi, sure = 2600, dugme, is) { const b = $('#bildiri'); b.textC
 function soru(ad, yazi, dugmeler) {      // dugmeler: [yazı, değer, sınıf]; vazgeçince 0
   return new Promise(t => {
     const k = $('#soru'); $('#soruAd').textContent = ad; $('#soruYazi').textContent = yazi; soru.kapat = v => { k.hidden = true; soru.kapat = null; t(v); };
-    $('#soruDugme').replaceChildren(...dugmeler.map(([y, v, s = '']) => { const b = document.createElement('button'); b.className = 'dugme ' + s; b.textContent = y; b.onclick = () => soru.kapat(v); return b; })); k.hidden = false; k.onclick = e => { if (e.target === k) soru.kapat(0); };
+    $('#soruDugme').classList.toggle('iki', dugmeler.length > 4); $('#soruDugme').replaceChildren(...dugmeler.map(([y, v, s = '']) => { const b = document.createElement('button'); b.className = 'dugme ' + s; b.textContent = y; b.onclick = () => soru.kapat(v); return b; })); k.hidden = false; k.onclick = e => { if (e.target === k) soru.kapat(0); };
   });
 }
 function olay(yazi, alt = '') { const o = $('#olay'); o.innerHTML = yazi + (alt ? `<small>${alt}</small>` : ''); o.hidden = true; void o.offsetWidth; o.hidden = false; clearTimeout(olay.z); olay.z = setTimeout(() => o.hidden = true, 3200); }
@@ -84,10 +84,10 @@ function anaYenile() {
   mekkeSaati(); const d = durumAl(), k = [], ekle = (ad, yazi, ...d) => k.push(`<div class="panel"><b>${ad}</b><p>${yazi}</p><div class="yan">${d.map(([y, is, s = '']) => `<button class="dugme ${s}" data-is="${is}">${y}</button>`).join('')}</div></div>`);
   if (d.izin === false) ekle('Konum izni gerekiyor', 'Sayım GPS ile yapılır. Sen bir grupla paylaşmadıkça konumun bu telefondan çıkmaz.', ['İzin ver', 'izin', 'altin']); else if (d.gpsAcik === false) ekle('Telefonun konumu kapalı', 'Sayım için konumu (GPS) aç.', ['Konum ayarını aç', 'gps', 'altin']);
   Arkadas.kart(ekle);
-  if (d.yarim) ekle(`Yarım kalan ${d.yarim.tur === 'say' ? "sa'y" : 'tavaf'}: ${d.yarim.savt}/7`, 'Sayım kapanmış. Kaldığın yerden sürdürebilirsin.', ['Devam et', 'devam', 'altin'], ['Bitir ve kaydet', 'yarimKapat']);
+  if (d.yarim) ekle(`Yarım kalan ${d.yarim.tur === 'say' ? "sa'y" : 'tavaf'}: ${d.yarim.savt}/7`, d.yarim.baska ? 'Bu sayım başka bir pencerede açık. Devam edersen buradan sürer.' : 'Sayım kapanmış. Kaldığın yerden sürdürebilirsin.', ['Devam et', 'devam', 'altin'], ['Bitir ve kaydet', 'yarimKapat']);
   if (d.sacBekliyor) ekle('Saçını kestirdin mi?', 'Umredeysen saçını tıraş edene ya da kısaltana kadar ihram yasakları sürer.', ['Kestirdim', 'sac', 'altin'], ['Yasakları gör', 'yasaklar']);
   if (gHal === 'kapali' && gor.kalite !== 'kapali') ekle('Canlı görüntü açılamadı', 'Sayaç, harita ve dualar çalışıyor.', ['Yeniden dene', 'gorAc']);
-  if (TARAYICI && !gor.tarayiciTamam) ekle('Tarayıcıdasın', 'Ekran kapanınca saymaz. İbadette Android uygulamasını kullan; buradan görüntüye ve dualara bakabilirsin.', ['Anladım', 'tarayici']);
+  if (TARAYICI) Tarayici.kart(ekle);
   $('#kartlar').innerHTML = k.slice(0, 2).join(''); requestAnimationFrame(alanOlc);
 }
 // servis başlayana kadar bekler (telefonda birkaç yüz milisaniye sürer)
@@ -100,7 +100,7 @@ const ISLER = {
 addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (b) ISLER[b.dataset.is](); }); $$('[data-basla]').forEach(b => b.onclick = () => baslat(b.dataset.basla));
 async function baslat(tur) {
   const d = durumAl(); if (d.calisiyor) return goster('e-sayim'); if (!A.izinVar()) { bekleyenTur = tur; A.izinIste(); return anaYenile(); } if (d.gpsAcik === false) { anaYenile(); return bildir('Telefonun konumu kapalı'); }
-  if (d.yarim && !await soru('Yarım kalan sayım var', `${AD[d.yarim.tur]} ${d.yarim.savt}/7 olarak kaydedilip yenisi başlatılsın mı?`, [['Yenisini başlat', 1, 'altin'], ['Vazgeç', 0]])) return; A.basla(tur, false); baslayinca(() => goster('e-sayim'));
+  if (d.yarim && !await soru('Yarım kalan sayım var', `${AD[d.yarim.tur]} ${d.yarim.savt}/7 olarak kaydedilip yenisi başlatılsın mı?`, [['Yenisini başlat', 1, 'altin'], ['Vazgeç', 0]])) return; if (TARAYICI && !await Tarayici.basla()) return; A.basla(tur, false); baslayinca(() => goster('e-sayim'));
 }
 
 // ---------- Sayım ekranı ----------
@@ -122,7 +122,7 @@ function sayimYenile() {
   const yeniSayim = d.baslangic !== sBas; if (yeniSayim) sayimYeni(d); const yeni = kaynak.noktalar(iz.length), hiz = oynatici() ? oynatici().hiz : 1; for (const p of yeni) iz.push(p); for (const p of yeni.slice(-150)) izci.olcum(p[0], p[1], p[2], p[3], hiz);
   izci.sayac(d.savt, d.basladi); if (yeni.length > 40 || !G || !G.calisiyor) izci.konumla(); if (yeniSayim) sahneSec(); sd = d;
   if (!yeniSayim && d.savt > o.savt && d.savt <= 7) { if (d.savt === 7) { olay(d.tur === 'say' ? "Sa'yin tamamlandı" : 'Tavafın tamamlandı', 'Allah kabul etsin'); if (gor.cekmece === 'kapali') cekmeceAyarla('yarim'); } else olay(`${d.savt}. şavt tamamlandı`); }
-  ustYaz(d); duaYenile(); if (haritaAcik) { const s = iz[iz.length - 1]; if (harita.takip && s) harita.ortala(s[1], s[2]); else harita.ciz(); }
+  ustYaz(d); if (TARAYICI) Tarayici.sayim(d); duaYenile(); if (haritaAcik) { const s = iz[iz.length - 1]; if (harita.takip && s) harita.ortala(s[1], s[2]); else harita.ciz(); }
 }
 function ustYaz(d) {
   const say = d.tur === 'say', savt = d.savt || 0, bit = savt >= 7, h = d.hassasiyet, g = $('#gpsEtiket'), y = Math.round((d.ilerleme || 0) * 100), yok = h == null || h < 0, uzak = izci.uzak && !d.basladi, oy = oynatici();
@@ -130,6 +130,7 @@ function ustYaz(d) {
   g.className = 'etiket ' + (yok ? '' : h <= 10 ? 'iyi' : h <= 25 ? 'orta' : 'kotu'); g.textContent = yok ? 'GPS yok' : `GPS ±${Math.round(h)} m`; const e = $('#denemeEtiket'); e.hidden = !oy; e.textContent = izleme ? 'Kayıt' : 'Deneme'; $('#btnHiza span').textContent = say ? 'Tepedeyim' : 'Hizadayım';
   $('#durumYazi').textContent = !d.noktaSayisi ? (oy ? 'Başlıyor' : 'GPS bekleniyor, açık havada daha çabuk bulur') : bit ? (savt > 7 ? `${savt} şavt sayıldı, 7'yi geçti` : '7 şavt tamamlandı') : uzak ? "Mekke'den uzaktasın" : !d.basladi ? (say ? "Safâ'ya çık, sayım orada başlar" : 'Hacerülesved hizasını geçince sayım başlar') : say ? `${savt + 1}. şavt, ${savt % 2 ? "Merve'den Safâ'ya" : "Safâ'dan Merve'ye"}` : `${savt + 1}. şavttasın, %${y}`;
   let u = d.uyari || ''; if (uzak && !oy) u = 'Nasıl göründüğüne ana sayfadaki Deneme bölümünden bakabilirsin.'; else if (!say && d.safada && !bit && d.basladi) u = `Safâ'dasın ama tavafta ${savt} şavt sayıldı. Eksik sayıldıysa +1 ile düzelt.`; else if (!u && !say && d.basladi && !bit && d.guven < 0.3) u = "Kâbe'ye çok yakınsın ve GPS zayıf, sayı şaşabilir. Sen de aklında tut.";
+  if (TARAYICI) u = Tarayici.uyari(d) || u;
   const k = $('#uyariYazi'); if (k.hidden === !!u || (u && k.textContent !== u)) { k.hidden = !u; k.textContent = u; }
 }
 $('#btnArti').onclick = () => { A.elle(1); sayimYenile(); bildir('1 şavt eklendi'); }; $('#btnEksi').onclick = () => { A.elle(-1); sayimYenile(); bildir('1 şavt çıkarıldı'); };
@@ -142,7 +143,7 @@ function bakisKur() {
   if (!canli()) return; if (gor.bakis === 'telefon' && !A.yonVar()) gor.bakis = 'kabe'; G.bakis = gor.bakis; $('#btnBakis span').textContent = BAKIS[gor.bakis === 'kabe' && sd.tur === 'say' ? 'yol' : gor.bakis][0];
   if (gor.bakis === 'telefon' && ekran === 'e-sayim') { A.yonBasla(); G.sensor = () => { const y = String(A.yon()).split(',').map(Number); return y.length === 3 && y.every(isFinite) ? y : null; }; } else { A.yonDur(); G.sensor = null; }
 }
-$('#btnBakis').onclick = () => { const s = [...(sd.tur === 'say' ? [] : ['kabe']), 'yol', ...(A.yonVar() ? ['telefon'] : [])], i = s.indexOf(gor.bakis); if (s.length > 1) { gor.bakis = s[(i + 1) % s.length]; gorYaz(); bakisKur(); } bildir(s.length > 1 ? BAKIS[gor.bakis][1] : 'Etrafa bakmak için görüntüyü parmağınla kaydır'); };
+$('#btnBakis').onclick = () => { const s = [...(sd.tur === 'say' ? [] : ['kabe']), 'yol', ...(A.yonVar() ? ['telefon'] : [])], i = s.indexOf(gor.bakis); if (s.length > 1) { gor.bakis = s[(i + 1) % s.length]; gorYaz(); bakisKur(); if (TARAYICI) Tarayici.yonIzni(); } bildir(s.length > 1 ? BAKIS[gor.bakis][1] : 'Etrafa bakmak için görüntüyü parmağınla kaydır'); };
 
 // ---------- Dua kartı ----------
 let dk = { k: '', simdi: '', elle: null };      // k: şu anki yer, simdi: şu anki bölüm, elle: kullanıcının seçtiği bölüm
@@ -178,7 +179,7 @@ function cekmeceAyarla(c) { gor.cekmece = c; gorYaz(); const k = $('#cekmece'); 
   const birak = e => { if (y0 === null) return; const f = y0 - e.clientY, i = CEK.indexOf(gor.cekmece); y0 = null; k.style.transition = ''; cekmeceAyarla(!oynadi ? (i === 1 ? 'tam' : 'yarim') : CEK[sinir(0, 2, i + (Math.abs(f) < 30 ? 0 : Math.sign(f) * (Math.abs(f) > innerHeight * 0.36 ? 2 : 1)))]); }; t.addEventListener('pointerup', birak); t.addEventListener('pointercancel', birak);
 }
 
-// ---------- Kilit (cepteyken yanlış dokunmayı önler) ----------
+// ---------- Kilit (cepteyken yanlış dokunmayı önler; tarayıcıda yerini Cep modu alır) ----------
 $('#btnKilit').onclick = () => { $('#kilit').hidden = false; gorCalis(); };
 {
   const b = $('#btnKilitAc'), dolgu = document.createElement('i'); b.append(dolgu); let bas = null, z = null; const birak = () => { bas = null; cancelAnimationFrame(z); dolgu.style.width = '0'; };
@@ -256,4 +257,4 @@ $('#gKisi').onchange = e => { gor.kisi = e.target.checked; gorYaz(); if (canli()
 $('#btnDene').onclick = () => { A.sesDene(); bildir('Seçtiğin uyarılar deneniyor'); }; $('#btnUygulamaAyar').onclick = () => A.ayarlariAc(); $('#btnUygulamaAyar').hidden = TARAYICI;
 
 // ---------- Açılış ----------
-document.documentElement.style.setProperty('--boy', gor.boy); Yer.hazirla(); window.kenarDegisti(); temaUygula(); cekmeceAyarla(gor.cekmece === 'tam' ? 'yarim' : gor.cekmece); $('#grupTarayici').hidden = !TARAYICI; goster(durumAl().calisiyor ? 'e-sayim' : 'e-ana'); Arkadas.kur(); gorAc();
+document.documentElement.style.setProperty('--boy', gor.boy); Yer.hazirla(); window.kenarDegisti(); temaUygula(); cekmeceAyarla(gor.cekmece === 'tam' ? 'yarim' : gor.cekmece); $('#grupTarayici').hidden = !TARAYICI; if (TARAYICI) Tarayici.kur(); goster(durumAl().calisiyor ? 'e-sayim' : 'e-ana'); Arkadas.kur(); gorAc();

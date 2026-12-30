@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tavaf Sayacı - Android uygulaması</title>
-  <meta name="description" content="Tavaf ve sa'y şavtlarını konumla sayan, Kâbe'yi yürüdüğün yerden 3 boyutlu gösteren, okunacak duayı açan Android uygulaması.">
+  <title>Tavaf Sayacı - Android ve iPhone</title>
+  <meta name="description" content="Tavaf ve sa'y şavtlarını konumla sayan, Kâbe'yi yürüdüğün yerden 3 boyutlu gösteren, okunacak duayı açan uygulama. Android ve iPhone için.">
   <meta property="og:title" content="Tavaf Sayacı"><meta property="og:image" content="https://enesozkayaa.github.io/tavaf-sayaci/ikonlar/kapak.jpg">
   <link rel="icon" href="ikon.png">
   <meta name="theme-color" content="#14110c">
@@ -22,15 +22,16 @@
     .indir { background: linear-gradient(#e3bd70, #bd8f3c); color: #241a08; } .gor { margin-top: 10px; background: var(--kart); border: 1px solid var(--cizgi); color: var(--yazi); }
     .kucuk { text-align: center; font-size: 14px; color: var(--soluk); margin: 10px 0 0; }
     section { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 16px 18px; margin-top: 16px; }
-    h2 { margin: 0 0 6px; font: 700 25px/1.3 Amiri, Georgia, serif; color: var(--altin); } ol, ul { padding-left: 20px; margin: 6px 0; } li { margin: 7px 0; }
+    h2 { margin: 0 0 6px; font: 700 25px/1.3 Amiri, Georgia, serif; color: var(--altin); } a:not(.dugme) { color: var(--altin); } ol, ul { padding-left: 20px; margin: 6px 0; } li { margin: 7px 0; }
   </style>
 </head>
 <body>
 <div class="kapak"><div><h1>Tavaf Sayacı</h1><p>Şavtını telefon saysın, okuyacağın dua önüne gelsin.</p></div></div>
 <main>
   <a class="dugme indir" href="tavaf-sayaci.apk" download>Android için indir</a>
+  <a class="dugme gor" href="iphone.html">iPhone'da kullan</a>
   <a class="dugme gor" href="android/assets/index.html">Tarayıcıda gör</a>
-  <p class="kucuk" id="surum">Sürüm 2.1 · Android 7 ve üstü</p>
+  <p class="kucuk" id="surum">Sürüm 2.2 · Android 7 ve üstü</p>
 
   <section>
     <h2>Ne yapar?</h2>
@@ -63,11 +64,13 @@
       <li>Telefonun sayısı yardımcıdır; emin olduğun sayı esastır. Yanılırsa <b>+1</b> ve <b>−1</b> ile düzeltirsin.</li>
       <li><b>Arkadaş bulma:</b> Konumun yalnız kodu yazanlara gider ve yolda şifrelidir. Durdurunca hemen biter, unutursan 12 saat sonra kendiliğinden kapanır. Konumları HiveMQ ve EMQX'in herkese açık ücretsiz sunucuları iletir; içeriği okuyamazlar, kesintisiz çalışma sözü de yoktur.</li>
       <li>Umreden önce uygulamadaki <b>Deneme</b> ile bütün umreyi evde izleyebilirsin.</li>
-      <li><b>iPhone:</b> Uygulaması yok. "Tarayıcıda gör" ile görüntüye, dualara ve rehbere bakabilirsin; ekran kapanınca saymaz. Arkadaş grubuna da tarayıcıdan katılabilirsin, sayfa açık kaldıkça görünürsün.</li>
+      <li><b>iPhone:</b> Safari ile ana ekrana eklenir, uygulama gibi açılır. Farkı şu: ekran açık kaldıkça sayar, ekran kapanınca sayamaz. <a href="iphone.html">iPhone rehberi</a></li>
     </ul>
   </section>
 </main>
 <script>
+  // iPhone'da APK işe yaramaz: iPhone düğmesi öne geçer
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { const [apk, ip] = document.querySelectorAll('.dugme'); apk.before(ip); ip.className = 'dugme indir'; apk.className = 'dugme gor'; }
   fetch('surum.json', { cache: 'no-store' }).then(r => r.json()).then(s => { document.getElementById('surum').textContent = `Sürüm ${s.surum}${s.mb ? ` · ${String(s.mb).replace('.', ',')} MB` : ''} · Android 7 ve üstü`; }).catch(() => {});
 </script>
 </body>
