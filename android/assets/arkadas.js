@@ -79,7 +79,7 @@ const Arkadas = (() => {
   const arkada = u => { if (sd.tur === 'say' || !G || !G.S) return false; const k = G.S.kam, x = (u.lon - 39.82618245) * KX - k.x, z = -(u.lat - 21.42251713) * KZ - k.z, m = x * x + z * z; if (m < 200) return false; const t = -(k.x * x + k.z * z) / m; return t > 0.1 && t < 0.95 && Math.hypot(k.x + x * t, k.z + z * t) < 5.6; };
   function kare(dt) {
     const K = $('#dostlar'), goster = ekran === 'e-sayim' && canli() && !haritaAcik && L.length > 0; if (K.hidden === goster) K.hidden = !goster; if (!goster || !B) return;
-    const E = new Map(G.dostEkran().map(p => [p.id, p])), W = innerWidth, H = innerHeight, v = new Set(), dolu = [], yanlar = [[], []], on = []; const cok = L.length > 9;
+    const E = new Map(G.dostEkran().map(p => [p.id, p])), W = innerWidth, H = innerHeight, v = new Set(), dolu = [], yanlar = [[], []], on = []; const cok = L.length * 47 > B.a - B.u;      // hepsi bir kenara sığmayacaksa kutular küçülür
     for (const u of L) {
       const p = E.get(u.id); if (!p) continue; v.add(u.id); let e = oge.get(u.id); if (!e) oge.set(u.id, e = yeniOge(u)); e.p = p; const ark = e.on && !cok && !u.eski && arkada(u), alt = u.eski ? once(u.yas) : (u.m == null ? '' : uzaklik(u.m)) + (ark ? ', Kâbe\'nin arkasında' : '');
       const im = [u.ad, alt, u.renk, u.eski, cok].join('|'); if (e.im !== im) { e.im = im; e.style.setProperty('--r', renk(u)); e.classList.toggle('eski', !!u.eski); e.classList.toggle('kisa', cok); e.yazi.children[0].textContent = u.ad; e.yazi.children[1].textContent = alt; e.g = e.yazi.offsetWidth; e.b = e.yazi.offsetHeight; }
@@ -88,7 +88,7 @@ const Arkadas = (() => {
     for (const [id, e] of oge) if (!v.has(id)) { e.remove(); oge.delete(id); }
     // görüntünün dışında kalanlar kenarda, dönülecek yönde
     yanlar.forEach((Y, sag) => {
-      const n = Y.length, ust = sag && B.ar && n * 34 < B.a - B.ar.a ? B.ar.a : B.u, boy = B.a - ust, adim = Math.min(46, boy / Math.max(1, n)); let y = Math.min(B.a - adim * (n - 0.5), Math.max(ust + adim / 2, ust + boy * 0.6 - adim * (n - 1) / 2));      // sağda önce düğmelerin altı dolar
+      const n = Y.length, boy = B.a - B.u, adim = Math.min(cok ? 32 : 47, boy / Math.max(1, n)), orta = sag && B.ar ? (B.ar.a + B.a) / 2 : B.u + boy * 0.6; let y = Math.min(B.a - adim * (n - 0.5), Math.max(B.u + adim / 2, orta - adim * (n - 1) / 2));      // sağda önce düğmelerin altı dolar
       for (const e of Y) { const k = sag ? Math.min(sagSinir(y - 20), sagSinir(y + 20)) : B.s; e.tx = sag ? k - 24 - e.g : k + 24; e.ty = y - e.b / 2; e.ox = sag ? k - 11 : k + 11; e.oy = y; e.oa = sag ? -90 : 90; dolu.push([e.tx, e.ty, e.tx + e.g, e.ty + e.b]); y += adim; }
     });
     // görünenler: ok başının üstünde, ad onun üstünde; üst üste gelen adlar yukarı kayar
