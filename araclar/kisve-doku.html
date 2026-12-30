@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kisve dokusu üretici</title>
+<!-- Kisve'nin altın işlemeleri: kuşak, kuşak altı parçalar, kapı perdesi, altın kapı ve siyah ipek dokuma deseni.
+     Çalıştırma: node araclar/kisve-doku.js  (görünmez tarayıcıyla açar, android/assets/3b/kisve.webp ve dokuma.webp yazar)
+     Kanal: R = kabartma yüksekliği, G = altın tel, B = gümüş tel. Yazı tipi: Amiri (SIL OFL). -->
+<canvas id="c"></canvas>
+<script src="kisve-yazi.js"></script>
+<script>
+const W = 2048, H = 2048, PM = 170;                 // metre başına 170 nokta
+const yeni = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// Üç katman: altın (g), gümüş (s) maskesi. Kabartma maskeden türetilir.
+const kA = yeni(W, H), kS = yeni(W, H), a = kA.getContext('2d'), s = kS.getContext('2d');
+[a, s].forEach(g => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; });
+
+function yazi(g, metin, x, y, en, boy, { renk = '#fff', kalin = 0, font = 'Amiri', ag = 'bold', enaz = 0.55, uz = 1.35 } = {}) {
+  // metni en x boy kutusuna oturt: yüksekliğe göre büyüt, genişliğe göre sık
+  g.save(); g.translate(x, y); g.font = `${ag} 200px ${font}`; const m = g.measureText(metin), th = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, tw = m.width, k = boy / th; let kx = Math.min(en / tw, k * uz); const ky = Math.min(k, kx / enaz);
+  g.scale(kx, ky); g.fillStyle = renk; g.strokeStyle = renk; g.lineJoin = 'round'; const dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; g.fillText(metin, 0, dy); if (kalin) { g.lineWidth = kalin; g.strokeText(metin, 0, dy); } g.restore();
+}
+const cizgi = (g, x, y, w, h, k, renk = '#fff') => { g.strokeStyle = renk; g.lineWidth = k; g.strokeRect(x + k / 2, y + k / 2, w - k, h - k); };
+function kartus(g, x, y, w, h, u, k, renk = '#fff') {   // iki ucu sivri dilimli çerçeve
+  g.beginPath(); const m = y + h / 2; g.moveTo(x + u, y); g.lineTo(x + w - u, y); g.quadraticCurveTo(x + w - u * 0.55, y + h * 0.28, x + w - u * 0.18, m - h * 0.12); g.lineTo(x + w, m); g.lineTo(x + w - u * 0.18, m + h * 0.12); g.quadraticCurveTo(x + w - u * 0.55, y + h * 0.72, x + w - u, y + h); g.lineTo(x + u, y + h); g.quadraticCurveTo(x + u * 0.55, y + h * 0.72, x + u * 0.18, m + h * 0.12); g.lineTo(x, m); g.lineTo(x + u * 0.18, m - h * 0.12); g.quadraticCurveTo(x + u * 0.55, y + h * 0.28, x + u, y); g.closePath();
+  g.strokeStyle = renk; g.lineWidth = k; g.stroke();
+}
+function dal(g, x, y, w, h, adim, r) {        // rumî benzeri kıvrık dal bordürü (yatay ya da dikey)
+  const yat = w >= h, n = Math.max(1, Math.round((yat ? w : h) / adim)), A = (yat ? w : h) / n; g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = r * 0.34; const o = (yat ? h : w) / 2;
+  g.beginPath(); for (let i = 0; i <= n * 12; i++) { const t = i / 12, p = t * A, q = Math.sin(t * Math.PI) * o * 0.42; const X = yat ? x + p : x + o + q, Y = yat ? y + o + q : y + p; i ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke();
+  for (let i = 0; i < n; i++) { const p = (i + 0.5) * A, q = (i % 2 ? 1 : -1) * o * 0.20, X = yat ? x + p : x + o + q, Y = yat ? y + o + q : y + p; g.beginPath(); for (let k = 0; k <= 40; k++) { const t = k / 40 * 2 * Math.PI, R = r * (0.62 + 0.38 * Math.abs(Math.cos(t * 2.5))); g.lineTo(X + Math.cos(t) * R, Y + Math.sin(t) * R); } g.fill(); }
+}
+function gul(g, x, y, r, yap = 8) { g.beginPath(); for (let k = 0; k <= 96; k++) { const t = k / 96 * 2 * Math.PI, R = r * (0.70 + 0.30 * Math.abs(Math.cos(t * yap / 2))); g.lineTo(x + Math.cos(t) * R, y + Math.sin(t) * R); } g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(x, y, r * 0.42, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.arc(x, y, r * 0.24, 0, 7); g.fill(); }
+
+// ---------- 1) Kuşak: dört duvar, her duvarda dört pano, iki satır yazı ----------
+const KH = 162;
+YAZI.kusak.forEach((ayet, d) => {
+  const y = d * KH, kel = ayet.split(' '), pan = 4, top = kel.reduce((q, k) => q + k.length, 0), sat = []; let i = 0, bir = 0;
+  for (let k = 0; k < pan * 2; k++) { const hedef = top * (k + 1) / (pan * 2), l = []; while (i < kel.length && (bir + kel[i].length / 2 < hedef || k === pan * 2 - 1)) { bir += kel[i].length; l.push(kel[i++]); } sat.push(l.join(' ')); }
+  a.fillStyle = '#fff'; [[2, 7], [KH - 9, 7]].forEach(([o, k]) => a.fillRect(0, y + o, W, k)); dal(a, 0, y + 10, W, 15, 22, 6.8); dal(a, 0, y + KH - 25, W, 15, 22, 6.8); a.fillRect(0, y + 26, W, 2.5); a.fillRect(0, y + KH - 28.5, W, 2.5);
+  for (let p = 0; p < pan; p++) {              // sağdan sola: ilk pano sağda
+    const w = W / pan, x = W - (p + 1) * w; kartus(a, x + 10, y + 32, w - 20, KH - 64, 22, 5); a.fillStyle = '#fff'; gul(a, x + 1, y + KH / 2, 13); gul(a, x + w - 1, y + KH / 2, 13);
+    yazi(a, sat[p * 2], x + w / 2, y + KH / 2 - 24, w - 52, 62, { kalin: 13, uz: 2.3 }); yazi(a, sat[p * 2 + 1], x + w / 2, y + KH / 2 + 25, w - 52, 62, { kalin: 13, uz: 2.3 });
+  }
+});
+// ---------- 2) Kuşak altı: dikdörtgen panolar, kandiller, köşe kareleri ----------
+YAZI.pano.forEach((t, i) => { const x = i * 512, y = 660; a.fillStyle = '#fff'; cizgi(a, x + 4, y, 500, 122, 5); cizgi(a, x + 13, y + 9, 482, 104, 2.4); for (const [X, Y] of [[26, 22], [478, 22], [26, 100], [478, 100]]) gul(a, x + X + 2, y + Y, 10, 6); kartus(a, x + 24, y + 17, 456, 88, 20, 2.2); yazi(a, t, x + 252, y + 61, 400, 84, { kalin: 13, uz: 1.9 }); });
+function kandil(g, x, y, w, h) { g.beginPath(); const c = x + w / 2; g.moveTo(c, y); g.bezierCurveTo(c + w * 0.05, y + h * 0.09, c + w * 0.16, y + h * 0.10, c + w * 0.17, y + h * 0.17); g.bezierCurveTo(c + w * 0.62, y + h * 0.26, c + w * 0.62, y + h * 0.72, c + w * 0.17, y + h * 0.86); g.bezierCurveTo(c + w * 0.16, y + h * 0.92, c + w * 0.05, y + h * 0.93, c, y + h); g.bezierCurveTo(c - w * 0.05, y + h * 0.93, c - w * 0.16, y + h * 0.92, c - w * 0.17, y + h * 0.86); g.bezierCurveTo(c - w * 0.62, y + h * 0.72, c - w * 0.62, y + h * 0.26, c - w * 0.17, y + h * 0.17); g.bezierCurveTo(c - w * 0.16, y + h * 0.10, c - w * 0.05, y + h * 0.09, c, y); g.closePath(); }
+YAZI.kandil.forEach((t, i) => { const x = 1540 + i * 128, y = 790; a.strokeStyle = '#fff'; a.lineWidth = 6; kandil(a, x + 4, y + 2, 116, 150); a.stroke(); a.lineWidth = 2; kandil(a, x + 15, y + 17, 94, 120); a.stroke(); const [u, v] = t.split('|'); yazi(a, u, x + 62, y + 60, 78, 38, { kalin: 13, uz: 1.7 }); if (v) yazi(a, v, x + 62, y + 93, 78, 38, { kalin: 13, uz: 1.7 }); });
+{ const x = 1030, y = 790; cizgi(a, x, y, 128, 128, 5); a.fillStyle = '#fff'; for (const [X, Y] of [[14, 14], [114, 14], [14, 114], [114, 114]]) gul(a, x + X, y + Y, 9, 6); a.strokeStyle = '#fff'; a.lineWidth = 3; a.beginPath(); a.arc(x + 64, y + 64, 52, 0, 7); a.stroke(); YAZI.ihlas.forEach((t, i) => yazi(a, t, x + 64, y + 30 + i * 23, [62, 88, 88, 62][i], 22, { kalin: 5 })); }
+
+// ---------- 3) Kapı perdesi (burka'): 3.7 x 7.45 m ----------
+{
+  const x = 0, y = 782, w = 629, h = 1266; a.fillStyle = '#fff'; cizgi(a, x + 2, y + 2, w - 4, h - 4, 7); cizgi(a, x + 54, y + 54, w - 108, h - 108, 5); cizgi(a, x + 47, y + 47, w - 94, h - 94, 2);
+  for (const yy of [y + 28, y + h - 28]) dal(a, x + 52, yy - 13, w - 104, 26, 44, 9.5); for (const xx of [x + 28, x + w - 28]) dal(a, xx - 13, y + 52, 26, h - 104, 44, 9.5);
+  for (const X of [28, w - 28]) for (const Y of [28, h - 28, 330, 640, 950]) { a.fillStyle = '#000'; a.beginPath(); a.arc(x + X, y + Y, 21, 0, 7); a.fill(); a.fillStyle = '#fff'; gul(a, x + X, y + Y, 19, 10); }
+  const ic = x + 64, iw = w - 128; let Y = y + 66;
+  const bant = (hh, f) => { cizgi(a, ic, Y, iw, hh, 4); f(Y, hh); Y += hh + 7; };
+  bant(66, (q, hh) => { kartus(a, ic + 46, q + 8, iw - 92, hh - 16, 22, 3); yazi(a, YAZI.perde[0], ic + iw / 2, q + hh / 2, iw - 160, 46, { kalin: 12, uz: 1.9 }); a.fillStyle = '#fff'; gul(a, ic + 24, q + hh / 2, 17, 8); gul(a, ic + iw - 24, q + hh / 2, 17, 8); });
+  bant(100, (q, hh) => { kartus(a, ic + 8, q + 8, iw - 16, hh - 16, 24, 3); const k = YAZI.perde[1].split('|'); yazi(a, k[0], ic + iw / 2, q + 31, iw - 70, 46, { kalin: 13, uz: 2.2 }); yazi(a, k[1], ic + iw / 2, q + 70, iw - 70, 46, { kalin: 13, uz: 2.2 }); });
+  bant(116, (q, hh) => { for (let i = 0; i < 4; i++) { const cx = ic + iw * (i + 0.5) / 4; a.strokeStyle = '#fff'; a.lineWidth = 5; kandil(a, cx - 46, q + 6, 92, 104); a.stroke(); const [u, v] = YAZI.perdeKandil[3 - i].split('|'); yazi(a, u, cx, q + 48, 58, 26, { kalin: 5 }); yazi(a, v, cx, q + 73, 58, 26, { kalin: 5 }); } });
+  bant(44, (q, hh) => { yazi(a, YAZI.perde[2], ic + iw / 2, q + hh / 2, iw - 50, 36, { kalin: 11, uz: 2.4 }); });
+  bant(168, (q, hh) => { kartus(a, ic + 8, q + 10, iw - 16, hh - 20, 58, 6); kartus(a, ic + 18, q + 20, iw - 36, hh - 40, 52, 2.4); const k = YAZI.perde[3].split('|'); yazi(s, k[0], ic + iw / 2, q + 52, iw - 130, 60, { kalin: 13, uz: 2.2 }); yazi(s, k[1], ic + iw / 2, q + 114, iw - 130, 60, { kalin: 13, uz: 2.2 }); });
+  bant(44, (q, hh) => { yazi(a, YAZI.perde[4], ic + iw / 2, q + hh / 2, iw - 60, 32, { kalin: 4 }); });
+  // aralığın iki yanı: büyük yuvarlaklar ve panolar (ortası yarık, altın kapı görünür)
+  const yan = [ic, ic + iw * 0.62], yw = iw * 0.38; let y2 = Y;
+  for (const [hh, tur] of [[176, 'daire'], [66, 'yazi1'], [176, 'daire2'], [66, 'yazi2'], [92, 'gul']]) { yan.forEach((q, n) => { cizgi(a, q, y2, yw, hh, 4); const cx = q + yw / 2, cy = y2 + hh / 2;
+      if (tur.startsWith('daire')) { a.strokeStyle = '#fff'; a.lineWidth = 6; a.beginPath(); a.arc(cx, cy, 72, 0, 7); a.stroke(); a.lineWidth = 2; a.beginPath(); a.arc(cx, cy, 61, 0, 7); a.stroke(); YAZI.ihlas.forEach((t, i) => yazi(a, t, cx, cy - 40 + i * 27, [74, 104, 104, 74][i], 26, { kalin: 5 })); a.fillStyle = '#fff'; for (const [X, Yy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) gul(a, cx + X * 76, cy + Yy * 70, 13, 6); }
+      else if (tur === 'yazi1') yazi(a, YAZI.perdeYan[n], cx, cy, yw - 26, 44, { kalin: 5 }); else if (tur === 'yazi2') yazi(a, YAZI.perdeYan[2 + n], cx, cy, yw - 26, 44, { kalin: 5 });
+      else { a.fillStyle = '#fff'; for (let i = 0; i < 4; i++) gul(a, q + yw * (i + 0.5) / 4, cy, 21, 8); } }); y2 += hh + 7; }
+}
+// ---------- 4) Altın kapı: 1.9 x 3.1 m → 380 x 620 ----------
+{
+  const x = 640, y = 800, w = 380, h = 620, g = a; g.fillStyle = '#5a5a5a'; g.fillRect(x, y, w, h); const kut = (X, Y, ww, hh, k, r) => { g.fillStyle = r; g.fillRect(x + X, y + Y, ww, hh); g.strokeStyle = '#fff'; g.lineWidth = k; g.strokeRect(x + X + k / 2, y + Y + k / 2, ww - k, hh - k); };
+  kut(0, 0, w, h, 9, '#6a6a6a'); g.fillStyle = '#e8e8e8'; dal(g, x + 14, y + 12, w - 28, 24, 40, 8); dal(g, x + 12, y + 40, 24, h - 60, 40, 8); dal(g, x + w - 36, y + 40, 24, h - 60, 40, 8);
+  for (let l = 0; l < 2; l++) { const X = 42 + l * 149, ww = 147; kut(X, 42, ww, h - 50, 5, '#585858');
+    kut(X + 9, 52, ww - 18, 62, 4, '#4a4a4a'); yazi(g, YAZI.kapi[l], x + X + ww / 2, y + 83, ww - 40, 38, { kalin: 6 });
+    kut(X + 9, 122, ww - 18, 170, 4, '#4a4a4a'); g.fillStyle = '#fff'; gul(g, x + X + ww / 2, y + 207, 56, 12); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x + X + ww / 2, y + 207, 60, 0, 7); g.stroke(); g.fillStyle = '#4a4a4a'; g.beginPath(); g.arc(x + X + ww / 2, y + 207, 40, 0, 7); g.fill(); yazi(g, YAZI.kapi[2 + l], x + X + ww / 2, y + 207, 58, 40, { kalin: 7 });
+    kut(X + 9, 300, ww - 18, 40, 4, '#4a4a4a'); g.fillStyle = '#fff'; dal(g, x + X + 16, y + 308, ww - 32, 24, 30, 7);
+    kut(X + 9, 348, ww - 18, 170, 4, '#4a4a4a'); g.strokeStyle = '#fff'; g.lineWidth = 3; for (let k = 0; k < 8; k++) { g.save(); g.translate(x + X + ww / 2, y + 433); g.rotate(k * Math.PI / 8); g.strokeRect(-46, -46, 92, 92); g.restore(); } g.fillStyle = '#fff'; gul(g, x + X + ww / 2, y + 433, 24, 8);
+    kut(X + 9, 526, ww - 18, 74, 4, '#4a4a4a'); g.fillStyle = '#fff'; for (let k = 0; k < 3; k++) gul(g, x + X + 9 + (ww - 18) * (k + 0.5) / 3, y + 563, 18, 8); }
+  g.fillStyle = '#d0d0d0'; g.beginPath(); g.roundRect(x + w / 2 - 34, y + 296, 68, 26, 10); g.fill();
+}
+// ---------- Kabartma: maskeden yumuşak tümsek ----------
+const tas = yeni(W, H), t = tas.getContext('2d'); const bul = r => { const c = yeni(W, H), g = c.getContext('2d'); g.filter = `blur(${r}px)`; g.drawImage(kA, 0, 0); g.globalCompositeOperation = 'lighten'; g.drawImage(kS, 0, 0); return g.getImageData(0, 0, W, H).data; };
+const A = a.getImageData(0, 0, W, H), S = s.getImageData(0, 0, W, H).data, b1 = bul(1.1), b2 = bul(3.2), O = t.createImageData(W, H);
+for (let i = 0; i < W * H * 4; i += 4) { const k = Math.max(A.data[i], S[i]) / 255, y = k * (0.45 * b1[i] + 0.55 * b2[i]); O.data[i] = Math.min(255, 0.25 * b1[i] + 0.75 * y); O.data[i + 1] = A.data[i]; O.data[i + 2] = S[i]; O.data[i + 3] = 255; }
+t.putImageData(O, 0, 0);
+const c = document.querySelector('#c'); c.width = W; c.height = H; c.getContext('2d').drawImage(tas, 0, 0);
+
+// ---------- 5) Siyah ipeğin kendi içindeki dokuma yazısı (tekrarlanır): 1.2 x 0.9 m ----------
+const DW = 768, DH = 576, d = yeni(DW, DH), g = d.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, DW, DH); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+{
+  const eg = Math.atan2(DH / 3, DW / 2), bant = DH / 4; g.strokeStyle = '#fff'; g.lineWidth = 3;
+  for (let k = -4; k < 9; k++) {
+    const y0 = k * bant; for (const o of [0, 7]) { g.beginPath(); g.moveTo(-2, y0 + o); g.lineTo(DW / 2, y0 + DH / 3 + o); g.lineTo(DW + 2, y0 + o); g.stroke(); }
+    const y = y0 + DH / 6 + bant * 0.54, metin = YAZI.dokuma[((k % 4) + 4) % 4];
+    [[DW / 4, eg], [DW * 3 / 4, -eg]].forEach(([x, r]) => { g.save(); g.translate(x, y); g.rotate(r); yazi(g, metin, 0, 0, DW / 2 / Math.cos(eg) - 34, bant * 0.60, { kalin: 5 }); g.restore(); });
+  }
+}
+window.sonuc = { kisve: c.toDataURL('image/webp', 0.86), dokuma: d.toDataURL('image/webp', 0.86) }; window.hazir = true;
+</script>

@@ -4,74 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tavaf Sayacı - Android uygulaması</title>
-  <meta name="description" content="Tavaf ve sa'y şavtlarını GPS ile sayan, yürüdüğün yolu kaydeden Android uygulaması.">
+  <meta name="description" content="Tavaf ve sa'y şavtlarını konumla sayan, Kâbe'yi yürüdüğün yerden 3 boyutlu gösteren, okunacak duayı açan Android uygulaması.">
+  <meta property="og:title" content="Tavaf Sayacı"><meta property="og:image" content="https://enesozkayaa.github.io/tavaf-sayaci/ikonlar/kapak.jpg">
   <link rel="icon" href="ikon.png">
-  <meta name="theme-color" content="#e9dfc9">
+  <meta name="theme-color" content="#14110c">
   <style>
-    :root { --kum: #e9dfc9; --kum2: #d8c8a4; --kahve: #8a6a3b; --koyu: #3b3324; --soluk: #7a6f5c; }
+    @font-face { font-family: Amiri; font-weight: 700; src: url(android/assets/yazi/Amiri-Bold.ttf); font-display: swap; }
+    :root { --zemin: #f3ecda; --kart: #fffaee; --cizgi: #e2d6b8; --yazi: #2b2418; --soluk: #6f634c; --altin: #8a5f1c; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--koyu); background: #f6f1e6; line-height: 1.5; }
-    main { max-width: 620px; margin: 0 auto; padding: 24px 16px 40px; }
-    header { text-align: center; }
-    header img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 8px 24px #8a6a3b44; }
-    h1 { margin: 12px 0 4px; color: var(--kahve); font-size: 30px; }
-    header p { margin: 0; color: var(--soluk); }
-    .indir { display: block; margin: 22px auto 6px; max-width: 360px; text-align: center; padding: 16px; border-radius: 16px; background: linear-gradient(#a3814d, var(--kahve)); color: #fff; font-weight: 800; font-size: 19px; text-decoration: none; box-shadow: 0 4px 0 #5e4523; }
-    .kucuk { text-align: center; font-size: 13.5px; color: var(--soluk); }
-    .kutu { background: #fdfbf6; border: 1px solid var(--kum); border-radius: 16px; padding: 14px 16px; margin-top: 16px; }
-    .kutu h2 { margin: 0 0 6px; font-size: 18px; color: var(--kahve); }
-    ol, ul { padding-left: 22px; margin: 6px 0; }
-    li { margin: 4px 0; }
-    .uyari { background: #fff4e0; border-color: #f0c987; }
+    body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--yazi); background: var(--zemin); }
+    .kapak { position: relative; height: min(62vh, 560px); background: #14110c url(ikonlar/kapak.jpg) center 30% / cover; }
+    .kapak::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000 45%, #14110cd9); }
+    .kapak div { position: absolute; z-index: 1; left: 0; right: 0; bottom: 20px; max-width: 660px; margin: 0 auto; padding: 0 18px; color: #fff; }
+    h1 { margin: 0; font: 700 44px/1.15 Amiri, Georgia, serif; } .kapak p { margin: 2px 0 0; font-size: 17px; }
+    main { max-width: 660px; margin: 0 auto; padding: 20px 18px 44px; }
+    .dugme { display: block; text-align: center; padding: 16px; border-radius: 16px; font-weight: 700; font-size: 18px; text-decoration: none; }
+    .indir { background: linear-gradient(#e3bd70, #bd8f3c); color: #241a08; } .gor { margin-top: 10px; background: var(--kart); border: 1px solid var(--cizgi); color: var(--yazi); }
+    .kucuk { text-align: center; font-size: 14px; color: var(--soluk); margin: 10px 0 0; }
+    section { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 16px 18px; margin-top: 16px; }
+    h2 { margin: 0 0 6px; font: 700 25px/1.3 Amiri, Georgia, serif; color: var(--altin); } ol, ul { padding-left: 20px; margin: 6px 0; } li { margin: 7px 0; }
   </style>
 </head>
 <body>
+<div class="kapak"><div><h1>Tavaf Sayacı</h1><p>Şavtını telefon saysın, okuyacağın dua önüne gelsin.</p></div></div>
 <main>
-  <header>
-    <img src="ikon.png" alt="Tavaf Sayacı ikonu">
-    <h1>Tavaf Sayacı</h1>
-    <p>Tavaf ve sa'y şavtlarını telefon saysın, sen ibadetine odaklan.</p>
-  </header>
+  <a class="dugme indir" href="tavaf-sayaci.apk" download>Android için indir</a>
+  <a class="dugme gor" href="android/assets/index.html">Tarayıcıda gör</a>
+  <p class="kucuk" id="surum">Sürüm 2.0 · Android 7 ve üstü</p>
 
-  <a class="indir" href="tavaf-sayaci.apk" download>⬇️ Android için indir (APK)</a>
-  <p class="kucuk" id="surum">Sürüm 1.0 · yaklaşık 150 KB · sadece Android</p>
-
-  <div class="kutu">
+  <section>
     <h2>Ne yapar?</h2>
     <ul>
-      <li>🕋 <b>Tavaf:</b> Hacerülesved hizasını her geçişinde bir şavt sayar, 7'de haber verir.</li>
-      <li>⛰️ <b>Sa'y:</b> Safâ ile Merve arasındaki her varışı sayar (7. şavt Merve'de biter).</li>
-      <li>📳 Titreşim, sesli sayı ("Üçüncü şavt tamamlandı") ya da hafif zil — hangisini istersen.</li>
-      <li>🗺️ Yürüdüğün yolu haritaya çizer ve kaydeder; şüphe edersen sonradan izleyip kontrol edersin.</li>
-      <li>🔒 Ekran kapalıyken, telefon cebindeyken de sayar. Kayıtlar yalnızca telefonunda kalır.</li>
+      <li><b>Sayar:</b> Hacerülesved hizasından her geçişini, Safâ ile Merve'ye her varışını konumla sayar. 7. şavtta haber verir.</li>
+      <li><b>Gösterir:</b> Kâbe, mataf ve sa'y yolu 3 boyutludur. Sen yürüdükçe görüntü, bulunduğun yerden gözünle görüyormuşsun gibi ilerler. Güneş ve gece ışıkları Mekke'nin o anki saatine göredir.</li>
+      <li><b>Duayı açar:</b> Her şavtın ayrı dua yeri vardır. Rükn-i Yemânî ile Hacerülesved arası, Makâm-ı İbrâhîm, Safâ, Merve ve yeşil ışıklar gibi yerlere gelince oranın duası kendiliğinden açılır. Arapçası, okunuşu ve anlamı birliktedir.</li>
+      <li><b>Hatırlatır:</b> Sa'y bitince saçını kesmeyi hatırlatır. İhram yasakları ve umrenin adımları rehberde yazar.</li>
+      <li><b>Kaydeder:</b> Yürüdüğün yolu haritaya çizer; sonra tekrar izleyebilirsin.</li>
+      <li><b>İnternetsiz çalışır:</b> Ekran kapalıyken, telefon cebindeyken de sayar. Kayıtların telefonunda kalır.</li>
     </ul>
-  </div>
+  </section>
 
-  <div class="kutu">
+  <section>
     <h2>Nasıl kurulur?</h2>
     <ol>
-      <li>Yukarıdaki düğmeye bas, dosya inince aç.</li>
-      <li>Telefon "bilinmeyen kaynaklardan yükleme" izni isterse <b>Ayarlar → Bu kaynaktan izin ver</b>'i aç, geri dön.</li>
-      <li><b>Yükle</b>'ye bas. Play Koruma uyarı verirse <b>Yine de yükle</b> de (uygulama Play Store'da olmadığı için çıkar).</li>
-      <li>Uygulamayı açınca konum iznini ver.</li>
-      <li><b>Önemli:</b> Uygulama ayarlarından <b>Pil → Kısıtlama yok</b> seç; yoksa bazı telefonlar arka planda sayımı durdurabilir.</li>
+      <li>"Android için indir" düğmesine bas, inen dosyayı aç.</li>
+      <li>Telefon izin isterse <b>Ayarlar → Bu kaynaktan izin ver</b>'i aç, geri dön.</li>
+      <li><b>Yükle</b>'ye bas. Play Koruma uyarırsa <b>Yine de yükle</b> de; uygulama Play Store'da olmadığı için çıkar.</li>
+      <li>Uygulamayı aç, konum iznini ver.</li>
+      <li>Telefonun ayarlarından uygulamanın pil kullanımını <b>Kısıtlama yok</b> yap. Yoksa bazı telefonlar ekran kapalıyken sayımı durdurabilir.</li>
     </ol>
-  </div>
+  </section>
 
-  <div class="kutu uyari">
-    <h2>⚠️ Bilmen gerekenler</h2>
+  <section>
+    <h2>Bilmen gerekenler</h2>
     <ul>
-      <li>GPS, Kâbe'nin hemen dibinde ve kapalı katlarda birkaç metre şaşabilir. Biraz geniş daireden ve üst katlarda sayım daha güvenilirdir.</li>
-      <li>Telefon yanılırsa uygulamadaki <b>+1 / −1</b> ile düzeltebilirsin.</li>
-      <li>Hanefî'de şavt sayısında şüphe edersen <b>az olan sayıyı</b> esas alıp tamamlarsın; uygulama sadece yardımcıdır.</li>
-      <li>Umreden önce uygulamadaki <b>🧪 Deneme</b> ile nasıl saydığını evde görebilirsin.</li>
+      <li>Konum, Kâbe'nin hemen dibinde ve kapalı katlarda birkaç metre şaşabilir. Geniş daireden yürürken sayım daha güvenilirdir.</li>
+      <li>Telefonun sayısı yardımcıdır; emin olduğun sayı esastır. Yanılırsa <b>+1</b> ve <b>−1</b> ile düzeltirsin.</li>
+      <li>Umreden önce uygulamadaki <b>Deneme</b> ile bütün umreyi evde izleyebilirsin.</li>
+      <li><b>iPhone:</b> Uygulaması yok. "Tarayıcıda gör" ile görüntüye, dualara ve rehbere bakabilirsin; ekran kapanınca saymaz.</li>
     </ul>
-  </div>
+  </section>
 </main>
 <script>
-  fetch('surum.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
-    document.getElementById('surum').textContent = `Sürüm ${s.surum} · yaklaşık 150 KB · sadece Android`;
-  }).catch(() => {});
+  fetch('surum.json', { cache: 'no-store' }).then(r => r.json()).then(s => { document.getElementById('surum').textContent = `Sürüm ${s.surum}${s.mb ? ` · ${String(s.mb).replace('.', ',')} MB` : ''} · Android 7 ve üstü`; }).catch(() => {});
 </script>
 </body>
 </html>

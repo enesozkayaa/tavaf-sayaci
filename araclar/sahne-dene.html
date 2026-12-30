@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id="t"></canvas>
+<script src="../android/assets/3b/motor.js"></script><script src="../android/assets/3b/sekil.js"></script><script src="../android/assets/3b/gok.js"></script><script src="../android/assets/3b/golgeleme.js"></script><script src="../android/assets/3b/mataf.js"></script><script src="../android/assets/3b/mesa.js"></script><script src="../android/assets/3b/yer.js"></script><script src="../android/assets/3b/kalabalik.js"></script><script src="../android/assets/3b/kuslar.js"></script><script src="../android/assets/3b/sahne.js"></script>
+<script>
+const q = new URLSearchParams(location.search); let S; window.hata = null;
+(async () => { try { S = new Sahne(document.querySelector('#t'), { taban: '../android/assets/3b/', kalite: q.get('kalite') || 'yuksek', sakla: true }); await S.yukle(); window.hazir = true; } catch (e) { window.hata = String(e.stack || e); window.hazir = true; } })();
+const saat = s => { S.sabitSaat = Date.parse(s + ':00+03:00'); S.gokYenile(true); };
+// r: merkeze uzaklık, faz: Hacerülesved hizasından itibaren derece (tavaf yönünde), bak: yürüyüş yönünden sola açı
+const yer = (r, faz, bak = 0, egim = 6, fov = 0) => { const b = (105.4 - faz) * Math.PI / 180; Object.assign(S.kam, { x: Math.sin(b) * r, z: -Math.cos(b) * r, yon: 105.4 - faz - 90 - bak, egim, fov }); };
+const mesa = (s, x = 7.6, bak = 0, egim = 4, geri = false) => { S.yerSec('mesa'); Object.assign(S.kam, { x: geri ? -x : x, y: 1.65, z: -s, yon: (geri ? 180 : 0) + bak, egim }); };
+const cek = (n = 3) => { for (let i = 0; i < n; i++) S.kare(1 / 30); };
+</script>

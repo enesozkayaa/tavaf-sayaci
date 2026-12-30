@@ -3,161 +3,189 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0e0c09">
   <title>Tavaf Sayacı</title>
+  <link rel="icon" href="ikon.png">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="koyu">
+  <!-- Arkadaki canlı görüntü -->
+  <canvas id="sahne" aria-hidden="true"></canvas>
+  <img id="poster" src="poster.jpg" alt="">
+  <div id="perde"></div>
+  <span id="yukleniyor"></span>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-kabe" viewBox="0 0 24 24"><path d="M4 8.2 12 5l8 3.2v9.6L12 21l-8-3.2z"/><path d="M4 8.2 12 11.4l8-3.2M12 11.4V21M4 11.2l8 3.2 8-3.2"/></symbol>
+    <symbol id="i-tepe" viewBox="0 0 24 24"><path d="M2.5 19 8 9l4 6.2L15.4 10 21.5 19z"/><path d="M8 5.5h8m0 0-2.4-2.3M16 5.5l-2.4 2.3"/></symbol>
+    <symbol id="i-dua" viewBox="0 0 24 24"><path d="M12 6.2C10 4.7 7 4.2 3.5 4.6v13.6c3.5-.4 6.5.1 8.5 1.6 2-1.5 5-2 8.5-1.6V4.6C17 4.2 14 4.7 12 6.2zM12 6.2v13.6"/></symbol>
+    <symbol id="i-rehber" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></symbol>
+    <symbol id="i-kayit" viewBox="0 0 24 24"><path d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3.5"/></symbol>
+    <symbol id="i-dene" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M10 8.6v6.8l5.6-3.4z"/></symbol>
+    <symbol id="i-ayar" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-goz" viewBox="0 0 24 24"><path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-harita" viewBox="0 0 24 24"><path d="m3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13"/></symbol>
+    <symbol id="i-kilit" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-geri" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="i-hedef" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></symbol>
+    <symbol id="i-makas" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8.2 7.9 20 16.5M8.2 16.1 20 7.5"/></symbol>
+    <symbol id="i-yasak" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-giyim" viewBox="0 0 24 24"><path d="M8.5 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4.5-3a3.5 3.5 0 0 1-7 0z"/></symbol>
+    <symbol id="i-koku" viewBox="0 0 24 24"><path d="M9 9.5h6v3a5 5 0 0 1 2 4V20H7v-3.5a5 5 0 0 1 2-4zM10.5 9.5V6h3v3.5M10 3.5h4"/></symbol>
+    <symbol id="i-sac" viewBox="0 0 24 24"><path d="M5 20v-8a7 7 0 0 1 14 0v8M9 20v-7M12 20v-8M15 20v-7"/></symbol>
+    <symbol id="i-tirnak" viewBox="0 0 24 24"><path d="M8 20V9a4 4 0 0 1 8 0v11M9.8 10.5V8.8a2.2 2.2 0 0 1 4.4 0v1.7z"/></symbol>
+    <symbol id="i-es" viewBox="0 0 24 24"><path d="M12 19.5S4.5 15 4.5 9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.6c0 5.4-7.5 9.9-7.5 9.9z"/></symbol>
+    <symbol id="i-yaprak" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19.5 4.5 20 14 15 19 8 18M5 20.5c1-5 4-8.5 8.5-10.5"/></symbol>
+    <symbol id="i-soz" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4.5 4v-4H4z"/></symbol>
+    <symbol id="i-sil" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 13h8.4L17 7"/></symbol>
+  </defs></svg>
+
   <!-- ================= ANA SAYFA ================= -->
-  <section class="ekran" id="e-ana">
-    <header class="ust">
-      <img src="ikon.png" alt="" class="logo">
-      <div>
-        <h1>Tavaf Sayacı</h1>
-        <p>Şavtlarını telefon saysın, sen ibadetine odaklan.</p>
-      </div>
+  <section class="ekran cam" id="e-ana">
+    <header class="ana-ust">
+      <div><h1>Tavaf Sayacı</h1><p id="mekke"></p></div>
+      <button class="yuvarlak" data-git="e-ayarlar" aria-label="Ayarlar"><svg><use href="#i-ayar"/></svg></button>
     </header>
-    <div id="izinKutu" class="kutu uyari" hidden>
-      <b>📍 Konum izni gerekli</b>
-      <p>Şavtları sayabilmek için uygulamanın konumunu bilmesi gerekiyor. Konum yalnızca telefonda kalır.</p>
-      <button id="btnIzin" class="ana-dugme kucuk">İzin ver</button>
+    <div class="ana-alt" id="anaAlt">
+      <div id="kartlar"></div>
+      <div class="panel ana-panel">
+        <div class="ikili">
+          <button class="buyuk" data-basla="tavaf"><svg><use href="#i-kabe"/></svg><b>Tavafa başla</b><small>Hacerülesved hizasından</small></button>
+          <button class="buyuk" data-basla="say"><svg><use href="#i-tepe"/></svg><b>Sa'ye başla</b><small>Safâ tepesinden</small></button>
+        </div>
+        <nav class="menu">
+          <button data-git="e-dualar"><svg><use href="#i-dua"/></svg>Dualar</button>
+          <button data-git="e-rehber"><svg><use href="#i-rehber"/></svg>Rehber</button>
+          <button data-git="e-kayitlar"><svg><use href="#i-kayit"/></svg>Kayıtlar</button>
+          <button data-git="e-deneme"><svg><use href="#i-dene"/></svg>Deneme</button>
+        </nav>
+      </div>
     </div>
-    <div id="gpsKutu" class="kutu uyari" hidden>
-      <b>🛰️ Konum (GPS) kapalı</b>
-      <p>Telefonun konum ayarını aç.</p>
-      <button id="btnGps" class="ana-dugme kucuk">Konum ayarını aç</button>
-    </div>
-    <button class="buyuk-kart" data-basla="tavaf">
-      <span class="kart-ikon">🕋</span>
-      <span><b>Tavafa başla</b><small>Hacerülesved hizasından başla, Kâbe solunda kalsın. Hizayı her geçişinde bir şavt sayılır.</small></span>
-    </button>
-    <button class="buyuk-kart" data-basla="say">
-      <span class="kart-ikon">⛰️</span>
-      <span><b>Sa'ye başla</b><small>Safâ'dan başla. Safâ'dan Merve'ye 1, Merve'den Safâ'ya 2… 7. şavt Merve'de biter.</small></span>
-    </button>
-    <div class="satir-dugmeler">
-      <button id="btnKayitlar">📜 Kayıtlarım</button>
-      <button id="btnDeneme">🧪 Deneme</button>
-      <button id="btnAyarlar">⚙️ Ayarlar</button>
-    </div>
-    <details class="kutu bilgi">
-      <summary>📖 Nasıl kullanılır?</summary>
-      <ol>
-        <li>Mescide girmeden önce uygulamayı aç, <b>Tavafa başla</b>'ya dokun. Telefonu cebine koyabilirsin; ekran kapalıyken de sayar.</li>
-        <li>Hacerülesved hizasını geçtiğin an sayım başlar. Hizayı her geçişinde telefon titrer ve kaçıncı şavt olduğunu söyler.</li>
-        <li>7. şavtta uzun titreşimle haber verir. Bildirim çubuğunda da sayı görünür.</li>
-        <li>GPS yanılırsa <b>+1 / −1</b> ile düzeltebilirsin. Geçtiğin yollar haritada çizilir; sonradan <b>Kayıtlarım</b>'dan izleyebilirsin.</li>
-      </ol>
-      <p class="not">Kâbe'nin hemen dibinde ve kapalı yerlerde GPS daha çok şaşar. Üst katlarda ve biraz geniş daireden tavafta sayım çok daha güvenilirdir. Hanefî'de sayıda şüphe edersen <b>az olan sayıyı</b> esas al.</p>
-    </details>
   </section>
 
   <!-- ================= SAYIM ================= -->
-  <section class="ekran" id="e-sayim" hidden>
-    <header class="sayim-ust">
-      <b id="sayimAd">Tavaf</b>
-      <span id="denemeEtiket" class="etiket" hidden>DENEME</span>
-      <span id="gpsEtiket" class="etiket">GPS …</span>
+  <section class="ekran cam" id="e-sayim" hidden>
+    <header class="panel say-ust" id="sayUst">
+      <div id="halka"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="halka-zemin"/><circle cx="50" cy="50" r="44" class="halka-dolu" id="halkaDolu"/></svg><b id="sayi">0</b><i>/7</i></div>
+      <div class="say-orta"><b id="sayimAd">Tavaf</b><span id="durumYazi"></span></div>
+      <div class="say-sag"><span id="gpsEtiket" class="etiket">GPS</span><span id="denemeEtiket" class="etiket mor" hidden>Deneme</span></div>
     </header>
-    <div id="halka">
-      <svg viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="88" class="halka-zemin"/>
-        <circle cx="100" cy="100" r="88" class="halka-dolu" id="halkaDolu"/>
-      </svg>
-      <div class="halka-ic">
-        <b id="sayi">0</b>
-        <span>/ 7</span>
+    <p id="uyariYazi" class="panel uyari" hidden></p>
+    <div class="araclar" id="araclar">
+      <button id="btnBakis" aria-label="Bakış yönü"><svg><use href="#i-goz"/></svg><span>Kâbe</span></button>
+      <button id="btnHarita" aria-label="Harita"><svg><use href="#i-harita"/></svg><span>Harita</span></button>
+      <button id="btnKilit" aria-label="Ekranı kilitle"><svg><use href="#i-kilit"/></svg><span>Kilit</span></button>
+    </div>
+    <div id="haritaKutu" hidden><canvas id="harita"></canvas><button id="btnOrtala" class="yuvarlak" aria-label="Konumuma git"><svg><use href="#i-hedef"/></svg></button></div>
+    <div id="olay" hidden></div>
+    <div class="alt" id="sayAlt">
+      <div class="panel denetim" id="denetim" hidden><button id="btnDuraklat">Duraklat</button><div class="dilim" id="hizlar"><button data-hiz="1">1×</button><button data-hiz="3">3×</button><button data-hiz="10">10×</button></div><button id="btnDeneBitir">Kapat</button></div>
+      <div class="panel cekmece yarim" id="cekmece">
+        <button class="tutamac" id="tutamac" aria-label="Dua bölümünü aç ya da kapat"><i></i><small id="duaYer"></small><b id="duaAd"></b></button>
+        <div class="yerler" id="yerler"></div>
+        <button class="simdi" id="btnSimdi" hidden>Şu anki yere dön</button>
+        <div class="dua-alan" id="duaAlan"></div>
       </div>
+      <footer class="panel eylem" id="eylem"><button id="btnEksi" aria-label="Bir şavt eksilt">−1</button><button id="btnHiza"><svg><use href="#i-hedef"/></svg><span>Hizadayım</span></button><button id="btnArti" aria-label="Bir şavt ekle">+1</button><button id="btnBitir">Bitir</button></footer>
     </div>
-    <p id="durumYazi" class="durum-yazi">GPS bekleniyor…</p>
-    <p id="uyariYazi" class="uyari-yazi" hidden></p>
-    <div id="bittiKutu" class="kutu basari" hidden></div>
-    <div class="duzelt">
-      <button id="btnEksi" aria-label="Bir eksik">−1</button>
-      <button id="btnHiza">🎯 Hizadayım, buradan say</button>
-      <button id="btnArti" aria-label="Bir fazla">+1</button>
-    </div>
-    <div class="harita-kutu">
-      <canvas id="harita"></canvas>
-      <div class="harita-dugmeler">
-        <button id="btnOrtala" aria-label="Konumuma git">◎</button>
-      </div>
-    </div>
-    <div class="alt-dugmeler">
-      <button id="btnKilit" class="ikinci">🔒 Kilitle (cep)</button>
-      <button id="btnBitir" class="tehlike">⏹ Bitir</button>
-    </div>
+  </section>
+
+  <!-- ================= DUALAR ================= -->
+  <section class="ekran sayfa" id="e-dualar" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri"><svg><use href="#i-geri"/></svg></button><h2>Dualar</h2></header>
+    <div class="dilim genis" id="duaSekme"><button data-s="tavaf">Tavaf</button><button data-s="say">Sa'y</button></div>
+    <div class="dilim genis kucuk" id="duaGoster"><button data-g="ar">Arapça</button><button data-g="ok">Okunuş</button><button data-g="an">Anlam</button><button data-g="boy">Yazı boyu</button></div>
+    <p class="not" id="duaSerbest"></p>
+    <div id="duaListe"></div>
+  </section>
+
+  <!-- ================= REHBER ================= -->
+  <section class="ekran sayfa" id="e-rehber" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri"><svg><use href="#i-geri"/></svg></button><h2>Umre rehberi</h2></header>
+    <div class="dilim genis" id="rehberSekme"><button data-r="adimlar">Adımlar</button><button data-r="yasaklar">İhram yasakları</button><button data-r="sorular">Sorular</button></div>
+    <div id="rehberIc"></div>
   </section>
 
   <!-- ================= KAYITLAR ================= -->
-  <section class="ekran" id="e-kayitlar" hidden>
-    <header class="geri-ust"><button class="geri" aria-label="Geri">←</button><h2>📜 Kayıtlarım</h2></header>
-    <ul id="kayitListe"></ul>
+  <section class="ekran sayfa" id="e-kayitlar" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri"><svg><use href="#i-geri"/></svg></button><h2>Kayıtlarım</h2></header>
+    <div id="kayitListe"></div>
   </section>
 
-  <!-- ================= KAYIT DETAY ================= -->
-  <section class="ekran" id="e-kayit" hidden>
-    <header class="geri-ust"><button class="geri" aria-label="Geri">←</button><h2 id="kayitBaslik">Kayıt</h2></header>
-    <div class="harita-kutu buyuk"><canvas id="harita2"></canvas></div>
+  <section class="ekran sayfa" id="e-kayit" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri"><svg><use href="#i-geri"/></svg></button><h2 id="kayitBaslik">Kayıt</h2></header>
+    <div class="harita-kutu"><canvas id="harita2"></canvas></div>
     <div class="kutu">
-      <div class="oynat">
-        <button id="btnOynat" aria-label="Oynat">▶</button>
-        <input type="range" id="zamanCubuk" min="0" max="1000" value="1000" aria-label="Zaman">
-      </div>
+      <div class="oynat"><button id="btnOynat" class="yuvarlak dolu" aria-label="Oynat"></button><input type="range" id="zamanCubuk" min="0" max="1000" value="1000" aria-label="Zaman"></div>
       <p id="zamanYazi" class="not"></p>
+      <button id="btnIzle" class="dugme altin tam"><svg><use href="#i-goz"/></svg>Bu yürüyüşü 3 boyutlu izle</button>
     </div>
     <div class="kutu"><h3>Şavtlar</h3><ul id="savtListe"></ul></div>
-    <button id="btnKayitSil" class="tehlike tam">🗑️ Bu kaydı sil</button>
+    <button id="btnKayitSil" class="dugme tehlike tam"><svg><use href="#i-sil"/></svg>Bu kaydı sil</button>
+  </section>
+
+  <!-- ================= DENEME ================= -->
+  <section class="ekran sayfa" id="e-deneme" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri"><svg><use href="#i-geri"/></svg></button><h2>Deneme</h2></header>
+    <p class="giris">Mekke'de yürüyormuşsun gibi yapay bir yol oynatılır. Gerçek konumun kullanılmaz, kayıtların arasına karışmaz.</p>
+    <button class="satir-kart" data-deneme="umre"><svg><use href="#i-rehber"/></svg><span><b>Baştan sona umre</b><small>Tavaf, namaz yeri, Safâ'ya geçiş ve sa'y</small></span></button>
+    <button class="satir-kart" data-deneme="tavaf"><svg><use href="#i-kabe"/></svg><span><b>Yalnız tavaf</b><small>7 şavt</small></span></button>
+    <button class="satir-kart" data-deneme="say"><svg><use href="#i-tepe"/></svg><span><b>Yalnız sa'y</b><small>7 şavt, yeşil ışıklar</small></span></button>
+    <div class="kutu">
+      <h3>Görüntünün saati</h3>
+      <div class="dilim genis kucuk" id="saatler"><button data-saat="simdi">Şimdi</button><button data-saat="sabah">Sabah</button><button data-saat="ogle">Öğle</button><button data-saat="aksam">Akşam</button><button data-saat="gece">Gece</button></div>
+      <label class="anahtar"><span>GPS kötü çeksin<small>Konum 12 metreye kadar sapar</small></span><input type="checkbox" id="dKotu"></label>
+    </div>
   </section>
 
   <!-- ================= AYARLAR ================= -->
-  <section class="ekran" id="e-ayarlar" hidden>
-    <header class="geri-ust"><button class="geri" aria-label="Geri">←</button><h2>⚙️ Ayarlar</h2></header>
+  <section class="ekran sayfa" id="e-ayarlar" hidden>
+    <header class="geri-ust"><button class="geri" aria-label="Geri"><svg><use href="#i-geri"/></svg></button><h2>Ayarlar</h2></header>
     <div class="kutu">
       <h3>Her şavt bitince</h3>
-      <label class="anahtar-satir"><span>📳 Titreşim</span><input type="checkbox" id="aTitresim"></label>
-      <label class="anahtar-satir"><span>🗣️ Sesli sayı ("Üçüncü şavt tamamlandı")</span><input type="checkbox" id="aSesli"></label>
-      <label class="anahtar-satir"><span>🔔 Hafif zil</span><input type="checkbox" id="aZil"></label>
-      <button id="btnDene" class="ikinci tam">Dene</button>
-      <p class="not">Sesli sayı için telefonda Türkçe metin okuma (Google konuşma hizmetleri) yüklü olmalı. Kulaklık takılıysa ses kulaklıktan gelir.</p>
+      <label class="anahtar"><span>Titreşim</span><input type="checkbox" id="aTitresim"></label>
+      <label class="anahtar"><span>Sesli sayı<small>"Üçüncü şavt tamamlandı"</small></span><input type="checkbox" id="aSesli"></label>
+      <label class="anahtar"><span>Hafif zil</span><input type="checkbox" id="aZil"></label>
+      <button id="btnDene" class="dugme tam">Dene</button>
+      <p class="not">Sesli sayı için telefonda Türkçe metin okuma yüklü olmalı. Kulaklık takılıysa ses oradan gelir.</p>
     </div>
     <div class="kutu">
-      <h3>Ekran</h3>
-      <label class="anahtar-satir"><span>💡 Sayım sırasında ekran açık kalsın</span><input type="checkbox" id="aEkran"></label>
-      <p class="not">Gerek yok: ekran kapalıyken de sayar. Ekranı sürekli görmek istersen aç.</p>
+      <h3>Sayım</h3>
+      <label class="anahtar"><span>Tavaf bitince sa'ye geç<small>Safâ'ya varıp durduğunda sa'y sayımı kendiliğinden başlar</small></span><input type="checkbox" id="aOtoSay"></label>
+      <label class="anahtar"><span>Ekran açık kalsın<small>Ekran kapalıyken de sayar; bu yalnız görmek istersen</small></span><input type="checkbox" id="aEkran"></label>
     </div>
     <div class="kutu">
-      <h3>⚠️ Pil tasarrufu</h3>
-      <p class="not">Bazı telefonlar (Xiaomi, Huawei, Oppo, Samsung) pil tasarrufu için arka plandaki uygulamaları kapatabilir. Umreden önce uygulama ayarlarından <b>Pil → Kısıtlama yok</b> seç.</p>
-      <button id="btnUygulamaAyar" class="ikinci tam">Uygulama ayarlarını aç</button>
+      <h3>Görüntü</h3>
+      <div class="secim"><span>Kalite<small id="kaliteNot"></small></span><select id="gKalite"><option value="oto">Kendi seçsin</option><option value="dusuk">Düşük</option><option value="orta">Orta</option><option value="yuksek">Yüksek</option><option value="ultra">En yüksek</option><option value="kapali">3B kapalı, harita</option></select></div>
+      <label class="anahtar"><span>Çevrede insanlar<small>Telefon ısınıyor ya da takılıyorsa kapat</small></span><input type="checkbox" id="gKisi"></label>
+      <div class="secim"><span>Kendi görünüşün<small>Yeşil ışıkta koşma yalnız erkeklerde gösterilir</small></span><select id="gBen"><option value="er">Erkek</option><option value="kadin">Kadın</option></select></div>
+      <div class="secim"><span>Ekran rengi</span><select id="gTema"><option value="oto">Gündüz açık, gece koyu</option><option value="acik">Hep açık</option><option value="koyu">Hep koyu</option></select></div>
+    </div>
+    <div class="kutu">
+      <h3>Pil tasarrufu</h3>
+      <p class="not">Bazı telefonlar pil için arkadaki uygulamaları kapatır. Yola çıkmadan uygulama ayarlarından <b>Pil → Kısıtlama yok</b> seç. Sayım yine de kesilirse uygulamayı açınca kaldığın yerden sürdürebilirsin.</p>
+      <button id="btnUygulamaAyar" class="dugme tam">Uygulama ayarlarını aç</button>
     </div>
     <p class="not orta" id="surumYazi"></p>
   </section>
 
-  <!-- ================= DENEME ================= -->
-  <section class="ekran" id="e-deneme" hidden>
-    <header class="geri-ust"><button class="geri" aria-label="Geri">←</button><h2>🧪 Deneme modu</h2></header>
-    <div class="kutu">
-      <p>Umreden önce uygulamanın nasıl saydığını gör: Mekke'de yürüyormuş gibi yapay bir yol 10 kat hızlı oynatılır. Gerçek GPS kullanılmaz.</p>
-      <button class="ana-dugme" data-deneme="tavaf">🕋 Deneme tavafı</button>
-      <button class="ana-dugme" data-deneme="say">⛰️ Deneme sa'yi</button>
-      <label class="anahtar-satir"><span>GPS'i kötü gibi davransın (±12 m sapma)</span><input type="checkbox" id="dKotu"></label>
-    </div>
-  </section>
-
   <!-- Kilit (cepteyken yanlış dokunmayı önler) -->
-  <div id="kilit" hidden>
-    <div class="kilit-ic">
-      <div class="kilit-ad" id="kilitAd">Tavaf</div>
-      <b id="kilitSayi">0</b>
-      <span>/ 7 şavt</span>
-      <button id="btnKilitAc">🔓 Açmak için basılı tut</button>
-    </div>
-  </div>
+  <div id="kilit" hidden><div class="kilit-ic"><div id="kilitAd">Tavaf</div><b id="kilitSayi">0</b><span>/ 7 şavt</span><button id="btnKilitAc">Açmak için basılı tut</button></div></div>
 
-  <div id="bildiri" hidden></div>
+  <div id="soru" hidden><div class="panel soru-ic" role="dialog" aria-modal="true"><h3 id="soruAd"></h3><p id="soruYazi"></p><div id="soruDugme"></div></div></div>
+  <div id="bildiri" role="status" hidden></div>
 
   <script src="harita.js"></script>
+  <script src="dua.js"></script>
+  <script src="umre.js"></script>
+  <script src="rehber.js"></script>
   <script src="sahte.js"></script>
+  <script src="3b/sekil.js"></script>
+  <script src="3b/mataf.js"></script>
+  <script src="3b/yer.js"></script>
+  <script src="3b/izci.js"></script>
+  <script src="3b/goruntu.js"></script>
+  <script src="deneme.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -31,15 +31,22 @@ import java.util.Locale;
  * Bildirim çubuğunda "Tavaf: 3 / 7" gibi sayıyı gösterir.
  */
 public class TakipServisi extends Service implements LocationListener {
-    public static final String BASLA = "basla", BITIR = "bitir";
-    static final String KANAL = "takip";
-    static final int BILDIRIM_NO = 7;
+    public static final String BASLA = "basla", BITIR = "bitir", DEVAM = "devam";
+    static final String KANAL = "takip", KANAL2 = "hatirlatma";
+    static final int BILDIRIM_NO = 7, HATIRLATMA_NO = 8;
 
     /** Çalışan sayım (yoksa null). Ekran bunu okur. */
     static volatile Sayac aktif = null;
     static volatile boolean deneme = false;
     static volatile String sonBitenId = null;
     static TakipServisi ornek = null;
+    /** Sa'ye geçildiyse önceki tavaf: ilk sa'y şavtına kadar o da sayılmaya devam eder ki "Geri al" kayıpsız olsun. */
+    static volatile Sayac onceki = null;
+    /** Tavaf bitmeden Safâ'da duruluyor (ekranda öneri göstermek için). */
+    static volatile boolean safada = false;
+    private Gecis gecis = null;
+    private boolean otoKapali = false;     // kullanıcı geçişi geri aldı: bu tavafta bir daha kendiliğinden geçme
+    private final java.util.concurrent.ExecutorService yazici = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     private LocationManager konum;
     private TextToSpeech ses;
@@ -66,11 +73,11 @@ public class TakipServisi extends Service implements LocationListener {
         if (BASLA.equals(eylem)) {
             int tur = niyet.getIntExtra("tur", Sayac.TAVAF);
             deneme = niyet.getBooleanExtra("deneme", false);
-            aktif = new Sayac(tur, System.currentTimeMillis());
-            sonBitenId = null;
-            onPlanaGec();
-            if (!deneme) konumuBaslat();
-            uyanikTut(true);
+            yeniSayim(new Sayac(tur, System.currentTimeMillis()));
+        } else if (DEVAM.equals(eylem)) {
+            Sayac s = Depo.yukle(this, String.valueOf(niyet.getStringExtra("id")));
+            deneme = false;
+            yeniSayim(s != null ? s : new Sayac(Sayac.TAVAF, System.currentTimeMillis()));
         } else if (BITIR.equals(eylem)) {
             bitir();
         } else if (aktif == null) {
@@ -79,13 +86,33 @@ public class TakipServisi extends Service implements LocationListener {
         return START_NOT_STICKY;
     }
 
-    private void onPlanaGec() {
+    private void yeniSayim(Sayac s) {
+        aktif = s; onceki = null; gecis = null; otoKapali = false; safada = false; sonBitenId = null;
+        suruyor(s);
+        kanalKur();
+        if (deneme) bildirimiGuncelle(); else onPlanaGec();      // denemede konum kullanılmaz, izin de gerekmez
+        if (konum != null) { try { konum.removeUpdates(this); } catch (Exception e) { /* yok */ } }
+        if (!deneme) konumuBaslat();
+        uyanikTut(true);
+    }
+
+    /** Süren sayımın kimliği: telefon uygulamayı kapatırsa açılışta "kaldığın yerden devam et" denebilsin. */
+    private void suruyor(Sayac s) {
+        SharedPreferences.Editor e = getSharedPreferences("ayar", MODE_PRIVATE).edit();
+        if (s != null && !deneme) e.putString("suruyor", String.valueOf(s.baslangic)); else e.remove("suruyor");
+        e.apply();
+    }
+
+    private void kanalKur() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(KANAL) == null) {
             NotificationChannel k = new NotificationChannel(KANAL, "Tavaf / sa'y sayımı", NotificationManager.IMPORTANCE_LOW);
             k.setDescription("Sayım sürerken şavt sayısını gösterir");
             nm.createNotificationChannel(k);
         }
+    }
+
+    private void onPlanaGec() {
         Notification b = bildirim();
         if (Build.VERSION.SDK_INT >= 29) startForeground(BILDIRIM_NO, b, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
         else startForeground(BILDIRIM_NO, b);
@@ -97,6 +124,7 @@ public class TakipServisi extends Service implements LocationListener {
         String baslik = s == null ? "Tavaf Sayacı" : ad + ": " + s.savt + " / 7" + (deneme ? " (deneme)" : "");
         String yazi;
         if (s == null) yazi = "";
+        else if (s.bitti() && s.tur == Sayac.TAVAF && otoSay()) yazi = "Tavafın bitti. Safâ'ya varınca sa'y sayımı kendiliğinden başlar.";
         else if (s.bitti()) yazi = "7 şavt tamamlandı. Allah kabul etsin.";
         else if (!s.basladi) yazi = s.tur == Sayac.TAVAF ? "Hacerülesved hizasını geçince sayım başlar" : "Safâ'ya varınca sayım başlar";
         else yazi = (s.savt + 1) + ". şavttasın";
@@ -151,9 +179,73 @@ public class TakipServisi extends Service implements LocationListener {
         if (s == null) return;
         int yeni;
         synchronized (s) { yeni = s.ekle(zaman, lat, lon, hassasiyet); }
-        if (yeni > 0) haberVer(s, yeni);
+        if (yeni > 0) { haberVer(s, yeni); if (yeni == 7 && s.tur == Sayac.SAY) sacHatirlat(); }
+        if (s.tur == Sayac.TAVAF) safayaBak(s, zaman, lat, lon, hassasiyet);
+        else {
+            Sayac o = onceki;
+            if (o != null) { synchronized (o) { o.ekle(zaman, lat, lon, hassasiyet); } if (s.savt > 0) onceki = null; }
+        }
         bildirimiGuncelle();
-        if (++kayitSayaci % 15 == 0) Depo.kaydet(this, s, deneme);
+        if (yeni > 0 || ++kayitSayaci % 15 == 0) kaydetArkada();
+    }
+
+    void kaydetArkada() {
+        final Sayac s = aktif; final boolean d = deneme;
+        if (s != null) yazici.execute(() -> { if (aktif == s) Depo.kaydet(TakipServisi.this, s, d); });
+    }
+
+    // ---------- Tavaftan sa'ye geçiş ----------
+    boolean otoSay() { return !otoKapali && getSharedPreferences("ayar", MODE_PRIVATE).getBoolean("otoSay", true); }
+
+    private void safayaBak(Sayac s, long zaman, double lat, double lon, double hassasiyet) {
+        if (gecis == null) gecis = new Gecis();
+        boolean emin = gecis.ekle(zaman, lat, lon, hassasiyet);
+        safada = gecis.safada;
+        if (emin && s.bitti() && otoSay()) sayeGec();
+    }
+
+    /** Tavafı kaydedip sa'y sayımına geçer (kendiliğinden ya da düğmeyle). */
+    void sayeGec() {
+        Sayac t = aktif;
+        if (t == null || t.tur != Sayac.TAVAF) return;
+        Depo.kaydet(this, t, deneme);
+        Sayac y = gecis != null && gecis.aday != null && gecis.aday.baslangic != t.baslangic ? gecis.aday : new Sayac(Sayac.SAY, Math.max(t.baslangic + 1, t.noktalar.isEmpty() ? 0 : t.noktalar.get(t.noktalar.size() - 1).zaman));
+        onceki = t; gecis = null; safada = false; aktif = y;
+        suruyor(y);
+        uyanikTut(false); uyanikTut(true);
+        SharedPreferences a = getSharedPreferences("ayar", MODE_PRIVATE);
+        if (a.getBoolean("titresim", true)) titret(new long[] { 0, 200, 120, 200, 120, 500 });
+        soyle(y.basladi ? "Safâ'dasın. Sa'y sayımı başladı." : "Sa'ye geçildi. Safâ'ya varınca sayım başlar.", "gecis", 0);
+        bildirimiGuncelle(); kaydetArkada();
+    }
+
+    /** Yanlış geçişi geri alır: tavaf hiç bölünmemiş gibi sürer. */
+    void geriAl() {
+        Sayac t = onceki, y = aktif;
+        if (t == null || y == null) return;
+        otoKapali = true; onceki = null; gecis = null; aktif = t;
+        suruyor(t);
+        yazici.execute(() -> Depo.sil(TakipServisi.this, String.valueOf(y.baslangic)));
+        bildirimiGuncelle(); kaydetArkada();
+    }
+
+    // ---------- Sa'yden sonra saç kesme hatırlatması ----------
+    private void sacHatirlat() {
+        if (deneme) return;
+        getSharedPreferences("ayar", MODE_PRIVATE).edit().putLong("sacBekliyor", System.currentTimeMillis()).apply();
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(KANAL2) == null) {
+            NotificationChannel k = new NotificationChannel(KANAL2, "Sa'yden sonra hatırlatma", NotificationManager.IMPORTANCE_DEFAULT);
+            k.setDescription("Umrede ihramdan çıkmak için saç kesmeyi hatırlatır");
+            nm.createNotificationChannel(k);
+        }
+        String yazi = "Umredeysen saçını tıraş et ya da kısalt; ihramdan böyle çıkarsın. O zamana kadar ihram yasakları sürer.";
+        Intent ac = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(this, 1, ac, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, KANAL2) : new Notification.Builder(this);
+        b.setContentTitle("Sa'yin bitti, saçını kesmeyi unutma").setContentText(yazi).setStyle(new Notification.BigTextStyle().bigText(yazi))
+            .setSmallIcon(R.drawable.bildirim).setContentIntent(pi).setAutoCancel(true);
+        try { nm.notify(HATIRLATMA_NO, b.build()); } catch (Exception e) { /* izin yok */ }
     }
 
     static final String[] SIRA = { "", "Birinci", "İkinci", "Üçüncü", "Dördüncü", "Beşinci", "Altıncı", "Yedinci", "Sekizinci", "Dokuzuncu", "Onuncu" };
@@ -162,17 +254,20 @@ public class TakipServisi extends Service implements LocationListener {
         SharedPreferences a = getSharedPreferences("ayar", MODE_PRIVATE);
         String sira = n < SIRA.length ? SIRA[n] : n + ".";
         String metin;
-        if (n == 7) metin = "Yedinci şavt tamamlandı. " + (s.tur == Sayac.TAVAF ? "Tavafın bitti." : "Sa'yin bitti.") + " Allah kabul etsin.";
+        if (n == 7) metin = "Yedinci şavt tamamlandı. " + (s.tur == Sayac.TAVAF ? "Tavafın bitti. Allah kabul etsin." : "Sa'yin bitti. Allah kabul etsin. Umredeysen, ihramdan çıkmak için saçını kestirmeyi unutma.");
         else if (n > 7) metin = sira + " şavt. Yedi şavtı geçtin.";
         else if (s.tur == Sayac.SAY) metin = sira + " şavt tamam. " + (n % 2 == 1 ? "Merve'ye vardın." : "Safâ'ya vardın.");
         else metin = sira + " şavt tamamlandı.";
         if (a.getBoolean("titresim", true)) titret(n >= 7 ? new long[] { 0, 600, 200, 600, 200, 900 } : new long[] { 0, 350, 150, 350 });
         if (a.getBoolean("zil", false)) zil(n >= 7);
-        if (a.getBoolean("sesli", true) && sesHazir) {
-            // Konuşma motoru "şavt"ı harf harf okuyor (şe a ve te); okunuşu aynı olan "şaft" yazıyoruz.
-            final String m = okunus(metin);
-            ana.postDelayed(() -> ses.speak(m, TextToSpeech.QUEUE_FLUSH, null, "savt" + n), a.getBoolean("zil", false) ? 700 : 0);
-        }
+        soyle(metin, "savt" + n, a.getBoolean("zil", false) ? 700 : 0);
+    }
+
+    private void soyle(String metin, String kimlik, long gecikme) {
+        if (!sesHazir || !getSharedPreferences("ayar", MODE_PRIVATE).getBoolean("sesli", true)) return;
+        // Konuşma motoru "şavt"ı harf harf okuyor (şe a ve te); okunuşu aynı olan "şaft" yazıyoruz.
+        final String m = okunus(metin);
+        ana.postDelayed(() -> { if (ses != null) ses.speak(m, TextToSpeech.QUEUE_FLUSH, null, kimlik); }, gecikme);
     }
 
     /** Sesli okuma için yazımı okunuşa çevirir (ekrandaki yazı değişmez). */
@@ -205,9 +300,11 @@ public class TakipServisi extends Service implements LocationListener {
         Sayac s = aktif;
         if (konum != null) { try { konum.removeUpdates(this); } catch (Exception e) { /* yok */ } }
         if (s != null) sonBitenId = Depo.kaydet(this, s, deneme);
-        aktif = null;
+        aktif = null; onceki = null; gecis = null; safada = false;
+        suruyor(null);
         uyanikTut(false);
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(BILDIRIM_NO);
         stopSelf();
     }
 
@@ -215,8 +312,9 @@ public class TakipServisi extends Service implements LocationListener {
         if (aktif != null) Depo.kaydet(this, aktif, deneme);
         if (konum != null) { try { konum.removeUpdates(this); } catch (Exception e) { /* yok */ } }
         uyanikTut(false);
-        if (ses != null) ses.shutdown();
-        ornek = null;
+        if (ses != null) { ses.shutdown(); ses = null; }
+        yazici.shutdown();
+        ornek = null; aktif = null; onceki = null;
         super.onDestroy();
     }
 

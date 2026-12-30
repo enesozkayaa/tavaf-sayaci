@@ -26,6 +26,9 @@ public class Depo {
         o.put("deneme", deneme);
         o.put("noktaSayisi", s.noktalar.size());
         if (!s.noktalar.isEmpty()) o.put("bitis", s.noktalar.get(s.noktalar.size() - 1).zaman);
+        JSONArray hal = new JSONArray();
+        for (double v : s.halYaz()) hal.put(v);
+        o.put("hal", hal);
         if (noktalarla) o.put("noktalar", noktalar(s, 0));
         return o;
     }
@@ -43,12 +46,30 @@ public class Depo {
         return a;
     }
 
-    static String kaydet(Context c, Sayac s, boolean deneme) {
+    static synchronized String kaydet(Context c, Sayac s, boolean deneme) {
+        if (deneme) return null;      // yapay yürüyüş hiçbir zaman kaydedilmez
         try {
             JSONObject o = json(s, deneme, true);
-            File f = new File(klasor(c), o.getString("id") + ".json");
-            try (FileOutputStream out = new FileOutputStream(f)) { out.write(o.toString().getBytes(StandardCharsets.UTF_8)); }
+            File f = new File(klasor(c), o.getString("id") + ".json"), g = new File(c.getFilesDir(), "yazilan.tmp");
+            try (FileOutputStream out = new FileOutputStream(g)) { out.write(o.toString().getBytes(StandardCharsets.UTF_8)); }
+            if (!g.renameTo(f)) return null;   // yarım yazılmış dosya kalmasın diye önce yana yazılır
             return o.getString("id");
+        } catch (Exception e) { return null; }
+    }
+
+    /** Yarım kalan sayımı kaydından geri kurar (yoksa null). */
+    static Sayac yukle(Context c, String id) {
+        try {
+            JSONObject o = new JSONObject(oku(c, id));
+            JSONArray h = o.getJSONArray("hal"), n = o.getJSONArray("noktalar");
+            double[] hal = new double[h.length()];
+            for (int i = 0; i < hal.length; i++) hal[i] = h.getDouble(i);
+            Sayac s = Sayac.halOku("say".equals(o.getString("tur")) ? Sayac.SAY : Sayac.TAVAF, o.getLong("baslangic"), hal);
+            for (int i = 0; i < n.length(); i++) {
+                JSONArray p = n.getJSONArray(i);
+                s.noktaEkle(p.getLong(0), p.getDouble(1), p.getDouble(2), p.getDouble(3), p.getInt(4), p.getInt(5) == 1);
+            }
+            return s;
         } catch (Exception e) { return null; }
     }
 
@@ -72,7 +93,10 @@ public class Depo {
             for (File f : d) {
                 try {
                     JSONObject o = new JSONObject(oku(c, f.getName().replace(".json", "")));
-                    o.remove("noktalar");
+                    // tavafın bittiği an: kayıtta süre 7. şavta kadar gösterilir
+                    JSONArray n = o.optJSONArray("noktalar");
+                    if (n != null) for (int i = 0; i < n.length(); i++) if (n.getJSONArray(i).getInt(4) >= 7) { o.put("yedinci", n.getJSONArray(i).getLong(0)); break; }
+                    o.remove("noktalar"); o.remove("hal");
                     a.put(o);
                 } catch (Exception e) { /* bozuk kayıt */ }
             }

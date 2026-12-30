@@ -1,15 +1,15 @@
 # Tavaf Sayacı APK'sını derler: bash derle.sh
-# Gerekenler: C:\Users\Cowealthy\android-araclar (JDK 17 + Android SDK 34)
+# Gerekenler: kullanıcı klasöründe android-araclar (JDK 17 + Android SDK 34)
 # İmza anahtarı: imza/ klasöründe (git'e girmez). Aynı anahtar kullanılmazsa telefon güncellemeyi kabul etmez!
 set -e
 cd "$(dirname "$0")"
 SURUM_KODU=$(grep -o 'SURUM_KODU=[0-9]*' surum.txt | cut -d= -f2)
 SURUM_ADI=$(grep -o 'SURUM_ADI=[0-9.]*' surum.txt | cut -d= -f2)
-A=/c/Users/Cowealthy/android-araclar
+A="$HOME/android-araclar"
 J=$A/jdk/bin
 BT=$A/sdk/build-tools/34.0.0
 PLAT=$A/sdk/platforms/android-34/android.jar
-export JAVA_HOME='C:\Users\Cowealthy\android-araclar\jdk'
+export JAVA_HOME="$(cygpath -w "$A/jdk")"
 export PATH="$J:$PATH"
 rm -rf build/apk && mkdir -p build/apk/gen build/apk/sinif build/apk/dex
 echo "1) Kaynaklar"
@@ -42,5 +42,6 @@ echo "APK HAZIR: build/tavaf-sayaci.apk ($SURUM_ADI)"
 # İndirme sayfası için kopyala (GitHub Pages: enesozkayaa.github.io/tavaf-sayaci/tavaf-sayaci.apk)
 cp build/tavaf-sayaci.apk tavaf-sayaci.apk
 cp android/assets/ikon.png ikon.png; mkdir -p ikonlar; cp ikon.png ikonlar/ikon-512.png
-printf '{"surum":"%s","kod":%s}\n' "$SURUM_ADI" "$SURUM_KODU" > surum.json
+MB=$(python -c "import os; print(round(os.path.getsize('tavaf-sayaci.apk')/1048576,1))")
+printf '{"surum":"%s","kod":%s,"mb":%s}\n' "$SURUM_ADI" "$SURUM_KODU" "$MB" > surum.json
 echo "Siteye kopyalandı: tavaf-sayaci.apk"

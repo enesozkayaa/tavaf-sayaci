@@ -18,6 +18,7 @@ class Harita {
     this.karolar = new Map();
     this.cizimler = () => {};
     this.takip = true; // konuma göre ortala
+    this.oy = 0.5;     // haritanın ortası ekranın neresinde (panellerin arasındaki boşluk)
     this._olaylar();
     new ResizeObserver(() => this.boyutla()).observe(tuval);
     this.boyutla();
@@ -40,12 +41,12 @@ class Harita {
   }
   ekrana(lat, lon) {
     const [x, y] = this.piksel(lat, lon), [cx, cy] = this.piksel(this.lat, this.lon);
-    return [x - cx + this.w / 2, y - cy + this.h / 2];
+    return [x - cx + this.w / 2, y - cy + this.h * this.oy];
   }
   ekrandan(px, py) {
     const [cx, cy] = this.piksel(this.lat, this.lon);
     const s = 256 * Math.pow(2, this.zoom);
-    const x = cx + px - this.w / 2, y = cy + py - this.h / 2;
+    const x = cx + px - this.w / 2, y = cy + py - this.h * this.oy;
     const lon = x / s * 360 - 180;
     const n = Math.PI - 2 * Math.PI * y / s;
     return [180 / Math.PI * Math.atan(Math.sinh(n)), lon];
@@ -76,7 +77,7 @@ class Harita {
     const z = Math.min(19, Math.floor(this.zoom));
     const olcek = Math.pow(2, this.zoom - z);
     const [cx, cy] = this.piksel(this.lat, this.lon, z);
-    const sol = cx - this.w / 2 / olcek, ust = cy - this.h / 2 / olcek;
+    const sol = cx - this.w / 2 / olcek, ust = cy - this.h * this.oy / olcek;
     const x0 = Math.floor(sol / 256), y0 = Math.floor(ust / 256);
     const x1 = Math.floor((sol + this.w / olcek) / 256), y1 = Math.floor((ust + this.h / olcek) / 256);
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
@@ -149,7 +150,7 @@ class Harita {
       const eski = dokunus.get(e.pointerId);
       dokunus.set(e.pointerId, [e.offsetX, e.offsetY]);
       if (dokunus.size === 1) {
-        const [la, lo] = this.ekrandan(this.w / 2 - (e.offsetX - eski[0]), this.h / 2 - (e.offsetY - eski[1]));
+        const [la, lo] = this.ekrandan(this.w / 2 - (e.offsetX - eski[0]), this.h * this.oy - (e.offsetY - eski[1]));
         this.lat = la; this.lon = lo; this.ciz();
       } else if (dokunus.size === 2) {
         const [a, b] = [...dokunus.values()];
