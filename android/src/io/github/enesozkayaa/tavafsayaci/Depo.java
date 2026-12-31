@@ -16,7 +16,7 @@ import java.util.Arrays;
 public class Depo {
     static File klasor(Context c) { File k = new File(c.getFilesDir(), "oturumlar"); k.mkdirs(); return k; }
 
-    static JSONObject json(Sayac s, boolean deneme, boolean noktalarla) throws Exception {
+    static JSONObject json(Sayac s, boolean deneme, boolean noktalarla) throws Exception { synchronized (s) {      // sayı ile iç durum aynı ana ait olsun
         JSONObject o = new JSONObject();
         o.put("id", String.valueOf(s.baslangic));
         o.put("tur", s.tur == Sayac.TAVAF ? "tavaf" : "say");
@@ -31,7 +31,7 @@ public class Depo {
         o.put("hal", hal);
         if (noktalarla) o.put("noktalar", noktalar(s, 0));
         return o;
-    }
+    } }
 
     static JSONArray noktalar(Sayac s, int bas) throws Exception {
         JSONArray a = new JSONArray();
@@ -46,13 +46,16 @@ public class Depo {
         return a;
     }
 
+    /** Yazılan dosyayı eskisinin yerine koyar (bilgisayardaki sınama değiştirir: Windows'ta renameTo var olan dosyanın üstüne yazmaz). */
+    static java.util.function.BiPredicate<File, File> tasi = File::renameTo;
+
     static synchronized String kaydet(Context c, Sayac s, boolean deneme) {
         if (deneme) return null;      // yapay yürüyüş hiçbir zaman kaydedilmez
         try {
             JSONObject o = json(s, deneme, true);
             File f = new File(klasor(c), o.getString("id") + ".json"), g = new File(c.getFilesDir(), "yazilan.tmp");
             try (FileOutputStream out = new FileOutputStream(g)) { out.write(o.toString().getBytes(StandardCharsets.UTF_8)); }
-            if (!g.renameTo(f)) return null;   // yarım yazılmış dosya kalmasın diye önce yana yazılır
+            if (!tasi.test(g, f)) return null;   // yarım yazılmış dosya kalmasın diye önce yana yazılır
             return o.getString("id");
         } catch (Exception e) { return null; }
     }
@@ -73,7 +76,7 @@ public class Depo {
         } catch (Exception e) { return null; }
     }
 
-    static String oku(Context c, String id) {
+    static synchronized String oku(Context c, String id) {
         try {
             File f = new File(klasor(c), id.replaceAll("[^0-9]", "") + ".json");
             try (InputStream in = new FileInputStream(f)) {
@@ -85,7 +88,7 @@ public class Depo {
     }
 
     /** Kayıtların özeti (noktalar olmadan), en yeni önce. */
-    static String liste(Context c) {
+    static synchronized String liste(Context c) {
         JSONArray a = new JSONArray();
         File[] d = klasor(c).listFiles();
         if (d != null) {
@@ -104,5 +107,5 @@ public class Depo {
         return a.toString();
     }
 
-    static void sil(Context c, String id) { new File(klasor(c), id.replaceAll("[^0-9]", "") + ".json").delete(); }
+    static synchronized void sil(Context c, String id) { new File(klasor(c), id.replaceAll("[^0-9]", "") + ".json").delete(); }
 }

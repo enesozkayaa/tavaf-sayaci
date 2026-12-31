@@ -1,4 +1,4 @@
-// Deneme yürüyüşlerinin baştan sona sınanması: node test/deneme-test.js
+// Deneme yürüyüşlerinin baştan sona sınanması: node test/deneme-test.js [tavaf|say|umre] [temiz|kotu]
 // Uygulamadaki zincirin aynısı: yapay konum -> sayaç -> görüntüdeki yürüyüş -> dua yeri. 7'şer şavt ve duaların sırası denetlenir.
 const A = '../android/assets/', yol = require('path'), B = p => require(yol.join(__dirname, A, p));
 Object.assign(global, B('3b/sekil.js')); const Mataf = global.Mataf = B('3b/mataf.js'), Yer = global.Yer = B('3b/yer.js'), { Izci } = B('3b/izci.js'), Rehber = B('rehber.js'), Deneme = B('deneme.js'), { Sayac, Gecis, TAVAF, SAY } = B('sahte.js');
@@ -18,7 +18,9 @@ function yuru(tur, kotu, hiz, tohum) {
 const T = ['t:niyet', 't:istilam']; for (let i = 1; i <= 7; i++) T.push(...(i > 1 ? ['t:istilam'] : []), 't:kapi', 't:savt' + i, 't:rabbena'); T.push('t:istilam', 't:makam');
 const S = ['s:safa']; for (let i = 1; i <= 7; i++) S.push('s:savt' + i, 's:yesil', 's:savt' + i, i === 7 ? 's:son' : i % 2 ? 's:merve' : 's:safa');
 const temiz = d => d.filter((x, i) => !(x === 't:istilam' && d[i + 1] === 't:makam') && x !== d[i - 1]).join(' ');
+const [, , TUR, GPS] = process.argv;      // test.sh bölümleri aynı anda çalıştırır
 for (const tur of ['tavaf', 'say', 'umre']) for (const kotu of [false, true]) {
+  if ((TUR && TUR !== tur) || (GPS && (GPS === 'kotu') !== kotu)) continue;
   let tam = 0, sirali = 0, atla = 0, n = 25, o, kot = ''; for (let i = 1; i <= n; i++) { o = yuru(tur, kotu, [1, 3, 10][i % 3], i + (kotu ? 100 : 0)); const v = (tur === 'say' || o.tavaf === 7) && (tur === 'tavaf' || o.say === 7), b = temiz([...(tur === 'say' ? [] : T), ...(tur === 'tavaf' ? [] : S)]); if (v) tam++; if (temiz(o.sira) === b) sirali++; else if (!kot) kot = o.sira.join(' '); atla += o.atla; }
   const ad = `${tur}${kotu ? ' (kötü GPS)' : ''}: `; esit(tam >= n - (kotu ? 1 : 0), ad + "7'şer şavt doğru", tam + '/' + n); esit(sirali >= n - (kotu ? 6 : 0), ad + 'dualar doğru sırada çıktı', sirali + '/' + n); esit(atla <= (tur === 'umre' ? n : 0), ad + (tur === 'umre' ? 'görüntü yalnız Safâ\'ya geçerken karardı' : 'görüntü sıçramadı'), atla); if (kot && !kotu) console.log('    ' + kot);
   console.log(`    süre ${Math.round(o.sure / 60)} dk${o.gecti != null ? `, sa'ye geçiş yolun %${o.gecti}'inde` : ''}`);

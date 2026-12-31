@@ -121,18 +121,32 @@ function sayimYenile() {
   if (!d.calisiyor) { sayimDur(); sd = {}; sBas = null; if (ekran === 'e-sayim') { if (denemeN) oynaticiKapat(); else if (d.sonBiten) kayitAc(d.sonBiten); else goster('e-ana'); } return; }
   const yeniSayim = d.baslangic !== sBas; if (yeniSayim) sayimYeni(d); const yeni = kaynak.noktalar(iz.length), hiz = oynatici() ? oynatici().hiz : 1; for (const p of yeni) iz.push(p); for (const p of yeni.slice(-150)) izci.olcum(p[0], p[1], p[2], p[3], hiz);
   izci.sayac(d.savt, d.basladi); if (yeni.length > 40 || !G || !G.calisiyor) izci.konumla(); if (yeniSayim) sahneSec(); sd = d;
-  if (!yeniSayim && d.savt > o.savt && d.savt <= 7) { if (d.savt === 7) { olay(d.tur === 'say' ? "Sa'yin tamamlandı" : 'Tavafın tamamlandı', 'Allah kabul etsin'); if (gor.cekmece === 'kapali') cekmeceAyarla('yarim'); } else olay(`${d.savt}. şavt tamamlandı`); }
-  ustYaz(d); if (TARAYICI) Tarayici.sayim(d); duaYenile(); if (haritaAcik) { const s = iz[iz.length - 1]; if (harita.takip && s) harita.ortala(s[1], s[2]); else harita.ciz(); }
+  if (!yeniSayim && d.savt > o.savt && d.savt <= 7) { if (d.supheli) olay(`Sayaçta ${d.savt} şavt`, 'Arada durmuştu, şavtını kontrol et'); else if (d.savt === 7) { olay(d.tur === 'say' ? "Sa'yin tamamlandı" : 'Tavafın tamamlandı', 'Allah kabul etsin'); if (gor.cekmece === 'kapali') cekmeceAyarla('yarim'); } else olay(`${d.savt}. şavt tamamlandı`); }
+  ustYaz(d); kilitYaz(d); if (d.supheli && !oynatici() && !soru.kapat && $('#kilit').hidden && performance.now() > sorSonra) savtSor(d); duaYenile(); if (haritaAcik) { const s = iz[iz.length - 1]; if (harita.takip && s) harita.ortala(s[1], s[2]); else harita.ciz(); }
 }
 function ustYaz(d) {
   const say = d.tur === 'say', savt = d.savt || 0, bit = savt >= 7, h = d.hassasiyet, g = $('#gpsEtiket'), y = Math.round((d.ilerleme || 0) * 100), yok = h == null || h < 0, uzak = izci.uzak && !d.basladi, oy = oynatici();
   $('#sayimAd').textContent = $('#kilitAd').textContent = AD[d.tur]; $('#sayi').textContent = $('#kilitSayi').textContent = savt; $('#halkaDolu').style.strokeDashoffset = 276.5 * (1 - Math.min(1, (savt + (d.basladi && !bit ? d.ilerleme : 0)) / 7)); $('#halka').classList.toggle('tamam', bit);
   g.className = 'etiket ' + (yok ? '' : h <= 10 ? 'iyi' : h <= 25 ? 'orta' : 'kotu'); g.textContent = yok ? 'GPS yok' : `GPS ±${Math.round(h)} m`; const e = $('#denemeEtiket'); e.hidden = !oy; e.textContent = izleme ? 'Kayıt' : 'Deneme'; $('#btnHiza span').textContent = say ? 'Tepedeyim' : 'Hizadayım';
-  $('#durumYazi').textContent = !d.noktaSayisi ? (oy ? 'Başlıyor' : 'GPS bekleniyor, açık havada daha çabuk bulur') : bit ? (savt > 7 ? `${savt} şavt sayıldı, 7'yi geçti` : '7 şavt tamamlandı') : uzak ? "Mekke'den uzaktasın" : !d.basladi ? (say ? "Safâ'ya çık, sayım orada başlar" : 'Hacerülesved hizasını geçince sayım başlar') : say ? `${savt + 1}. şavt, ${savt % 2 ? "Merve'den Safâ'ya" : "Safâ'dan Merve'ye"}` : `${savt + 1}. şavttasın, %${y}`;
+  $('#durumYazi').textContent = !d.noktaSayisi ? (oy ? 'Başlıyor' : 'GPS bekleniyor, açık havada daha çabuk bulur') : bit && !d.supheli ? (savt > 7 ? `${savt} şavt sayıldı, 7'yi geçti` : '7 şavt tamamlandı') : uzak ? "Mekke'den uzaktasın" : d.supheli ? `Sayaçta ${savt} şavt var, doğru olmayabilir` : !d.basladi ? (say ? "Safâ'ya çık, sayım orada başlar" : 'Hacerülesved hizasını geçince sayım başlar') : say ? `${savt + 1}. şavt, ${savt % 2 ? "Merve'den Safâ'ya" : "Safâ'dan Merve'ye"}` : `${savt + 1}. şavttasın, %${y}`;
   let u = d.uyari || ''; if (uzak && !oy) u = 'Nasıl göründüğüne ana sayfadaki Deneme bölümünden bakabilirsin.'; else if (!say && d.safada && !bit && d.basladi) u = `Safâ'dasın ama tavafta ${savt} şavt sayıldı. Eksik sayıldıysa +1 ile düzelt.`; else if (!u && !say && d.basladi && !bit && d.guven < 0.3) u = "Kâbe'ye çok yakınsın ve GPS zayıf, sayı şaşabilir. Sen de aklında tut.";
-  if (TARAYICI) u = Tarayici.uyari(d) || u;
+  u = kesintiYazi(d) || (TARAYICI && !oy && Tarayici.uyari(d)) || u;
   const k = $('#uyariYazi'); if (k.hidden === !!u || (u && k.textContent !== u)) { k.hidden = !u; k.textContent = u; }
 }
+// Kilit ekranında (tarayıcıda Cep modunda) da görünür; uyarı varsa rengi değişir
+function kilitYaz(d) { const k = $('#kilit'), e = $('#cepYazi'); if (k.hidden) return; const u = oynatici() ? '' : d.supheli ? 'Sayım durmuştu. Kilidi aç, şavtını seç.' : d.izin === false ? 'Konum izni yok, saymıyor.' : kesintiYazi(d) || (TARAYICI && Tarayici.uyari(d)) || '', y = u || $('#durumYazi').textContent; if (e.textContent !== y) e.textContent = y; k.classList.toggle('dikkat', !!u); if (TARAYICI) Tarayici.cepYaz(u, d.savt); }
+
+// ---------- Konum kesildiyse: kaçıncı şavt? Arada şavt atlanmış olabilecekse sayı sessizce sürdürülmez, sorulur ----------
+let sorSonra = 0; const gecenSure = sn => sn < 90 ? `${Math.max(10, Math.round(sn / 10) * 10)} saniye` : sn < 5400 ? `${Math.round(sn / 60)} dakika` : `${Math.round(sn / 3600)} saat`;
+const kesintiYazi = d => oynatici() ? '' : d.supheli ? `Sayım ${gecenSure(d.supheli.sn)} durmuştu. Şavtını seçmek için dokun.` : d.izin === false ? '' : d.gpsAcik === false && d.yas > 10 ? 'Telefonun konumu kapalı, saymıyor. Açmak için dokun.' : d.noktaSayisi && d.yas > 25 && d.savt < 7 ? (d.hassasiyet > 40 ? 'GPS zayıf, şu an saymıyor.' : 'Konum gelmiyor, şu an saymıyor.') : '';
+async function savtSor(d) {
+  const say = d.tur === 'say', n = d.savt, enCok = d.supheli.enCok, sn = gecenSure(d.supheli.sn), D = d.basladi ? [] : [['Henüz başlamadım', -1]]; sorSonra = performance.now() + 60000;
+  for (let i = Math.max(1, n); i <= Math.min(7, n + 1 + enCok); i++) D.push([`${i}. şavt${say ? (i % 2 ? ", Merve'ye doğru" : ", Safâ'ya doğru") : ''}${d.basladi && i === n + 1 ? ' (sayaçtaki)' : ''}`, i]); if (n + enCok >= 7) D.push([`7 şavt bitti${n >= 7 ? ' (sayaçtaki)' : ''}`, 8]);
+  const v = await soru('Şavtını kontrol et', `${TARAYICI ? `Sayım ${sn} durmuştu. Ekran kapanmış ya da konum kesilmiş olabilir.` : `Konum ${sn} gelmedi, arada şavt atlamış olabilirim.`} Şu an kaçıncı şavttasın?\n\n${say ? 'Emin değilsen az olanı seç.' : "Emin değilsen: umre ya da hac tavafı Hanefî'ye göre yeniden yapılır, diğer tavaflarda az olan sayı esas alınır."}`, D); if (!v) return;
+  let gecti = 0; if (v > 0 && v < 8 && !say && durumAl().hizada) { gecti = await soru('Hacerülesved hizasını geçtin mi?', `Tam hizanın yanındasın. ${v}. şavta yeni mi başladın, yoksa bitirmek üzere misin?`, [[`Geçtim, ${v}. şavtın başındayım`, 1], [`Geçmedim, ${v}. şavtı bitiriyorum`, 2]]); if (!gecti) return; }
+  if (!durumAl().calisiyor) return; sorSonra = 0; A.savtSec(Math.max(0, v), gecti); if (v !== 8) sd.savt = durumAl().savt; sayimYenile(); bildir(v < 0 ? (say ? "Safâ'ya varınca sayım başlar" : 'Hizayı geçince sayım başlar') : v === 8 ? '7 şavt tamamlandı' : `${v}. şavttan sürüyor`, 4000);
+}
+$('#uyariYazi').onclick = () => { const d = durumAl(); if (oynatici()) return; if (d.supheli) savtSor(d); else if (d.gpsAcik === false) A.gpsAyariAc(); };
 $('#btnArti').onclick = () => { A.elle(1); sayimYenile(); bildir('1 şavt eklendi'); }; $('#btnEksi').onclick = () => { A.elle(-1); sayimYenile(); bildir('1 şavt çıkarıldı'); };
 $('#btnHiza').onclick = async () => { const say = sd.tur === 'say'; if (await soru(say ? 'Tepede misin?' : 'Hizada mısın?', say ? 'Safâ ya da Merve tepesindeysen sayım buradan sürer.' : 'Hacerülesved hizasındaysan şavt tam buradan başlatılır.', [['Evet, buradayım', 1, 'altin'], ['Vazgeç', 0]])) { A.buradanBasla(); sayimYenile(); } };
 $('#btnBitir').onclick = async () => { const s = sd.savt || 0; if (s < 7 && !await soru(`${s} şavt sayıldı`, "Sayım 7'ye ulaşmadı. Yine de bitirip kaydedeyim mi?", [['Saymaya devam et', 0, 'altin'], ['Bitir ve kaydet', 1, 'tehlike']])) return; A.bitir(); setTimeout(sayimYenile, 400); };
@@ -180,10 +194,10 @@ function cekmeceAyarla(c) { gor.cekmece = c; gorYaz(); const k = $('#cekmece'); 
 }
 
 // ---------- Kilit (cepteyken yanlış dokunmayı önler; tarayıcıda yerini Cep modu alır) ----------
-$('#btnKilit').onclick = () => { $('#kilit').hidden = false; gorCalis(); };
+$('#btnKilit').onclick = () => { $('#kilit').hidden = false; kilitYaz(kaynak.durum()); gorCalis(); };
 {
   const b = $('#btnKilitAc'), dolgu = document.createElement('i'); b.append(dolgu); let bas = null, z = null; const birak = () => { bas = null; cancelAnimationFrame(z); dolgu.style.width = '0'; };
-  b.addEventListener('pointerdown', e => { e.preventDefault(); bas = performance.now(); const adim = () => { if (bas === null) return; const o = Math.min(1, (performance.now() - bas) / 1100); dolgu.style.width = o * 100 + '%'; if (o >= 1) { birak(); $('#kilit').hidden = true; gorCalis(); } else z = requestAnimationFrame(adim); }; adim(); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); bas = performance.now(); const adim = () => { if (bas === null) return; const o = Math.min(1, (performance.now() - bas) / 1100); dolgu.style.width = o * 100 + '%'; if (o >= 1) { birak(); $('#kilit').hidden = true; gorCalis(); if (ekran === 'e-sayim') sayimYenile(); } else z = requestAnimationFrame(adim); }; adim(); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(o => b.addEventListener(o, birak)); b.addEventListener('contextmenu', e => e.preventDefault());
 }
 

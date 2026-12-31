@@ -4,7 +4,7 @@
 // Her dosya özetiyle denetlenir: yarım ya da eski dosyayla karışık bir sürüm hiçbir zaman açılmaz.
 // =============================================================
 /* LISTE */
-const SURUM = '7bd5b0c2ba', DOSYALAR = {
+const SURUM = '1eb407ed98', DOSYALAR = {
   'android/assets/3b/dokuma.webp': '91a2db088fc5',
   'android/assets/3b/gok.js': '031f2e8e7508',
   'android/assets/3b/golgeleme.js': '7adda1d46c2f',
@@ -22,19 +22,19 @@ const SURUM = '7bd5b0c2ba', DOSYALAR = {
   'android/assets/3b/sahne.js': '3365c8d66185',
   'android/assets/3b/sekil.js': 'f9139be6cf61',
   'android/assets/3b/yer.js': '0a2f821f3aeb',
-  'android/assets/app.js': '79151c74b5c9',
+  'android/assets/app.js': '6b179e7aad58',
   'android/assets/arkadas.js': 'f07d6534b369',
   'android/assets/deneme.js': '16439e8f32eb',
   'android/assets/dua.js': '62615d3150e1',
   'android/assets/harita.js': 'b24b5c6d9f89',
   'android/assets/ikon.png': '8189e289f539',
-  'android/assets/index.html': 'e11a18274f28',
+  'android/assets/index.html': '75d803fbf01d',
   'android/assets/ortak.js': '607fd75850cf',
   'android/assets/poster.jpg': '085a4f563dc5',
   'android/assets/rehber.js': 'ba59e672a26e',
-  'android/assets/sahte.js': '0599431e2a95',
-  'android/assets/style.css': 'e56ec137c305',
-  'android/assets/tarayici.js': '22682eb8313b',
+  'android/assets/sahte.js': '8cf422002d68',
+  'android/assets/style.css': 'be428b4c89e2',
+  'android/assets/tarayici.js': '48ecfac4d211',
   'android/assets/umre.js': '01ab06368de3',
   'android/assets/yazi/Amiri-Bold.ttf': 'f6d598013a0a',
   'android/assets/yazi/Amiri-Regular.ttf': '72b2702e947f',

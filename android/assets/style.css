@@ -118,7 +118,7 @@ select { background: var(--dolgu); border: 1px solid var(--cizgi); border-radius
 #kilit.los .kilit-ic { opacity: .34; } #kilit #cepKay, #kilit small { transition: opacity 1.2s; } #kilit.los #cepKay, #kilit.los small { opacity: 0; }
 #soru { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .5); display: grid; place-items: center; padding: 22px; } .soru-ic { padding: 20px; max-width: 420px; background: var(--kart); } .soru-ic h3 { font: 700 23px/1.25 Amiri, Georgia, serif; } .soru-ic p { margin: 0 0 16px; } #soruDugme { display: flex; flex-direction: column; gap: 8px; } #soruYazi { white-space: pre-line; } #soruDugme.iki { display: grid; grid-template-columns: 1fr 1fr; } #soruDugme.iki .dugme { padding: 10px 8px; }
 #bildiri { position: fixed; left: 16px; right: 16px; width: fit-content; margin: 0 auto; top: calc(var(--ust) + 112px); z-index: 60; background: rgba(20, 16, 11, .95); color: #f5ecd9; padding: 11px 18px; border-radius: 14px; font-weight: 600; text-align: center; border: 1px solid rgba(228, 198, 140, .25); display: flex; align-items: center; gap: 14px; } #e-sayim:not([hidden]) ~ #bildiri { right: calc(var(--sag) + 78px); }
-#bildiri button { color: #e4c07a; font-weight: 800; padding: 6px 4px; }
+#bildiri { pointer-events: none; } #bildiri button { pointer-events: auto; color: #e4c07a; font-weight: 800; padding: 6px 4px; }
 
 /* Yan çevrilmiş telefon: dua sağda */
 @media (orientation: landscape) and (max-height: 560px) {

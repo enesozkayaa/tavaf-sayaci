@@ -218,6 +218,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                         o.put("baslangic", s.baslangic);
                         o.put("elle", s.elleDuzeltme);
                         o.put("noktaSayisi", s.noktalar.size());
+                        boolean gercek = !TakipServisi.deneme;
+                        o.put("supheli", gercek && s.supheli() ? new JSONObject().put("sn", s.supheliSn).put("enCok", s.supheliCok) : JSONObject.NULL);
+                        o.put("hizada", s.hizada());
+                        o.put("yas", gercek ? s.yas(TakipServisi.simdi()) : 0);
                     }
                 }
                 return o.toString();
@@ -294,17 +298,28 @@ public class MainActivity extends Activity implements SensorEventListener {
         @JavascriptInterface public void elle(int fark) {
             Sayac s = TakipServisi.aktif;
             if (s == null) return;
-            synchronized (s) { s.elle(fark); }
-            kaydet();
+            boolean tamamdi;
+            synchronized (s) { tamamdi = s.bitti() && !s.supheli(); s.elle(fark); }
+            kaydet(tamamdi);
+        }
+
+        /** Konum kesintisinden sonra kullanıcının söylediği şavt (1: birinci şavtta ... 8: yedisi bitti; 0: henüz başlamadı). gecti: hizanın dibindeyse 1 geçti, 2 geçmedi; 0 sorulmadı. */
+        @JavascriptInterface public void savtSec(int n, int gecti) {
+            Sayac s = TakipServisi.aktif;
+            if (s == null) return;
+            boolean tamamdi;
+            synchronized (s) { tamamdi = s.bitti() && !s.supheli(); if (n > 0) s.savtKur(n, gecti); else s.supheliSil(); }
+            kaydet(tamamdi);
         }
 
         @JavascriptInterface public void buradanBasla() {
             Sayac s = TakipServisi.aktif;
             if (s == null) return;
-            synchronized (s) { s.buradanBasla(); }
-            kaydet();
+            boolean tamamdi;
+            synchronized (s) { tamamdi = s.bitti() && !s.supheli(); s.buradanBasla(); }
+            kaydet(tamamdi);
         }
-        private void kaydet() { final TakipServisi t = TakipServisi.ornek; if (t != null) ana.post(t::kaydetArkada); }
+        private void kaydet(boolean tamamdi) { final TakipServisi t = TakipServisi.ornek; if (t != null) ana.post(() -> t.duzeltildi(tamamdi)); }
 
         /** Deneme yolu: zaman, hızlandırılmış denemenin kendi saatidir. */
         @JavascriptInterface public void simule(double zaman, double lat, double lon, double hassasiyet) {

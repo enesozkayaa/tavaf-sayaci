@@ -1,21 +1,21 @@
 // Tarayıcı (iPhone) sürümü: sayfa yenilense, ekran kapansa sayı kaybolmuyor ve sessizce şaşmıyor mu? test.sh çağırır.
-//   node test/iphone-test.js [sakla|bosluk|yon]   (boşsa hepsi)
-const fs = require('fs'), yol = require('path'), vm = require('vm'), KOD = fs.readFileSync(yol.join(__dirname, '../android/assets/sahte.js'), 'utf8'), { Sayac, TAVAF, SAY, boslukVar, hizada, savtKur, yolYaz, yolAc } = require('../android/assets/sahte.js');
+//   node test/iphone-test.js [sakla|bosluk-tavaf|bosluk-say|haber|yon]   (boşsa hepsi)
+const fs = require('fs'), yol = require('path'), vm = require('vm'), KOD = fs.readFileSync(yol.join(__dirname, '../android/assets/sahte.js'), 'utf8'), { Sayac, TAVAF, SAY, yolYaz, yolAc } = require('../android/assets/sahte.js');
 let hata = 0; const bak = (iyi, yazi) => { console.log((iyi ? '✔ ' : '✘ ') + yazi); if (!iyi) hata++; }, istek = process.argv[2], calis = (ad, is) => { if (!istek || istek === ad) is(); };
 let tohum = 7; const R = () => { tohum = (tohum + 0x6D2B79F5) | 0; let t = Math.imul(tohum ^ (tohum >>> 15), 1 | tohum); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, arasi = (a, b) => a + (b - a) * R(), N = () => Math.sqrt(-2 * Math.log(R() + 1e-12)) * Math.cos(2 * Math.PI * R());
 
 // ---- küçük bir tarayıcı sekmesi ----
 class Depo { constructor(sinir = 25e5) { this.m = new Map(); this.sinir = sinir; } get length() { return this.m.size; } key(i) { return [...this.m.keys()][i]; } getItem(k) { return this.m.has(k) ? this.m.get(k) : null; } removeItem(k) { this.m.delete(k); } get boy() { let n = 0; for (const [k, v] of this.m) n += k.length + v.length; return n; } setItem(k, v) { v = String(v); if (this.boy - (this.m.has(k) ? this.m.get(k).length + k.length : 0) + k.length + v.length > this.sinir) throw new Error('QuotaExceededError'); this.m.set(k, v); } }
 function sekme(depo, saat, ek = {}) {
-  const din = {}, bek = new Map(); let no = 0; const w = { console, Math, JSON, Promise, String, Object, document: { hidden: false, addEventListener: (o, f) => (din[o] = din[o] || []).push(f) }, localStorage: depo, performance: { now: () => saat.t }, setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => { }, screen: { orientation: { angle: 0 } }, speechSynthesis: { speak() { }, cancel() { } }, SpeechSynthesisUtterance: function (m) { this.m = m; },
+  const din = {}, bek = new Map(), sozler = [], araliklar = []; let no = 0; const w = { console, Math, JSON, Promise, String, Object, document: { hidden: false, addEventListener: (o, f) => (din[o] = din[o] || []).push(f) }, localStorage: depo, performance: { now: () => saat.t }, setInterval: f => araliklar.push(f), setTimeout: () => 0, clearTimeout: () => { }, screen: { orientation: { angle: 0 } }, speechSynthesis: { speak(u) { sozler.push(u.m); }, cancel() { } }, SpeechSynthesisUtterance: function (m) { this.m = m; },
     addEventListener: (o, f) => (din[o] = din[o] || []).push(f), removeEventListener: (o, f) => { din[o] = (din[o] || []).filter(x => x !== f); }, navigator: { maxTouchPoints: 5, geolocation: { watchPosition: (c, h) => { bek.set(++no, [c, h]); return no; }, clearWatch: i => bek.delete(i), getCurrentPosition: () => { } } }, ...ek }; w.window = w; w.Date = class extends Date { static now() { return saat.t; } };
-  vm.createContext(w); vm.runInContext(KOD, w); const A = w.Android; return { A, w, durum: () => JSON.parse(A.durum()), olay: (o, e = {}) => (din[o] || []).slice().forEach(f => f(e)), gizle(h) { w.document.hidden = h; this.olay('visibilitychange'); }, konum: (la, lo, h) => { if (!w.document.hidden) for (const [c] of [...bek.values()]) c({ timestamp: saat.t, coords: { latitude: la, longitude: lo, accuracy: h } }); }, dinleyen: () => bek.size };
+  vm.createContext(w); vm.runInContext(KOD, w); const A = w.Android; return { A, w, sozler, tik: () => araliklar.forEach(f => f()), durum: () => JSON.parse(A.durum()), olay: (o, e = {}) => (din[o] || []).slice().forEach(f => f(e)), gizle(h) { w.document.hidden = h; this.olay('visibilitychange'); }, konum: (la, lo, h) => { if (!w.document.hidden) for (const [c] of [...bek.values()]) c({ timestamp: saat.t, coords: { latitude: la, longitude: lo, accuracy: h } }); }, dinleyen: () => bek.size };
 }
 const T0 = 1.8e12, ayni = (a, b) => ['tur', 'savt', 'basladi', 'ilerleme', 'noktaSayisi', 'elle', 'guven', 'safada', 'geriAlinir'].every(k => a[k] === b[k]);
 
 calis('sakla', () => {
   // telefondaki sınamanın yürüyüşleri (yapay umreler, bozuk GPS dahil)
-  const Y = []; for (const s of fs.readFileSync(yol.join(__dirname, '../build/test/kiyas.txt'), 'utf8').trim().split(/\r?\n/)) { if (s === 'yeni') Y.push([]); else Y[Y.length - 1].push(s.split(';').slice(0, 4).map(Number)); }
+  const Y = []; for (const s of fs.readFileSync(yol.join(__dirname, '../build/test/kiyas.txt'), 'utf8').trim().split(/\r?\n/)) { if (s === 'yeni') Y.push([]); else if (s[0] !== '!') Y[Y.length - 1].push(s.split(';').slice(0, 4).map(Number)); }
   Y.length = 6;      // sonrakilerde konum bilerek kesiliyor
   let fark = 0, yenileme = 0, nokta = 0, soru = 0;
   for (const P of Y) {
@@ -48,20 +48,36 @@ function yuruyus(tur) {      // her saniye için [enlem, boylam, gerçek şavt (
 }
 // GPS gürültüsü yürüyüşle birlikte bir kez üretilir: kesintili ve kesintisiz sayım aynı konumları görür
 function gurultu(L) { const gp = arasi(2.5, 6), E = []; let ex = 0, ey = 0; for (let i = 0; i < L.length; i++) { ex += -ex * 0.08 + N() * gp * 0.4; ey += -ey * 0.08 + N() * gp * 0.4; E.push([ex, ey]); } return { gp, E }; }
-function sina(tur, L, G, kesik, cevapla) {
-  const s = new Sayac(tur, T0), gp = G.gp; let son = 0, sup = 0, soru = 0; for (let i = 0; i < L.length; i++) {
-    if (kesik.some(([a, b]) => i >= a && i < b)) continue; const t = T0 + i * 1000, la = L[i][0] + G.E[i][1] / KY, lo = L[i][1] + G.E[i][0] / KX; if (son && boslukVar(s, (t - son) / 1000, la, lo)) { sup = t; soru++; } son = t; s.ekle(t, la, lo, Math.max(4, gp * 1.6));
-    if (sup && cevapla && t - sup >= 6000) { sup = 0; if (L[i][2] > 0) savtKur(s, L[i][2], hizada(s) ? L[i][3] < 0.5 : undefined); }      // kullanıcı soruyu 6 saniyede okuyup cevaplıyor, hizadaysa ikinci soruyu da
-  } return { fark: s.savt - (L[L.length - 1][2] - 1), sup, soru };
+// Sayacın kendisi KesintiTest.java'da sınanıyor (iki sayacın aynı olduğunu sahte-test.js denetliyor). Burada tarayıcı köprüsü: ekran a. saniyede kapanıp g saniye sonra açılıyor, yenile: arada sayfa da kapanıyor
+function sina(tur, L, G, a, g, cevapla, yenile) {
+  const depo = new Depo(), saat = { t: T0 }; let s = sekme(depo, saat), sup = 0, soru = 0; s.A.basla(tur === TAVAF ? 'tavaf' : 'say', false);
+  for (let i = 0; i < L.length; i++) {
+    saat.t = T0 + 1000 * (i + 1); if (i === a) s.gizle(true); if (i === a + g) { if (yenile) s = sekme(depo, saat); else s.gizle(false); } if (i >= a && i < a + g) continue; s.konum(L[i][0] + G.E[i][1] / KY, L[i][1] + G.E[i][0] / KX, Math.max(4, G.gp * 1.6));
+    if (i < a || i % 3) continue; const d = s.durum(); if (d.supheli && !sup) { sup = saat.t; soru++; } if (cevapla && d.supheli && saat.t - sup >= 6000) s.A.savtSec(L[i][2], d.hizada ? (L[i][3] < 0.5 ? 1 : 2) : 0);      // kullanıcı soruyu okuyup cevaplıyor
+  } return { fark: s.durum().savt - (L[L.length - 1][2] - 1), soru };
 }
-calis('bosluk', () => {
-  for (const [ad, tur, adet] of [['tavaf', TAVAF, 2600], ["sa'y", SAY, 1500]]) {
-    let n = 0, sessiz = 0, yanlis = 0, cevapli = 0, soru = 0, kisaSoru = 0, kisa = 0; while (n < adet) {
-      const L = yuruyus(tur), g = Math.round(R() < 0.5 ? arasi(6, 90) : arasi(90, 900)); G = gurultu(L); if (L.length < g + 80 || sina(tur, L, G, []).fark) continue; n++; const a = Math.floor(arasi(1, L.length - g - 60)), K = [[a, a + g]];
-      const o = sina(tur, L, G, K); if (o.fark) { yanlis++; if (!o.soru) sessiz++; } if (o.soru) soru++; if (K[0][1] - K[0][0] <= 10) { kisa++; if (o.soru) kisaSoru++; } if (o.soru) { const c = sina(tur, L, G, K, true); if (c.fark) cevapli++; }
+const kesintisiz = (tur, L, G) => { const s = new Sayac(tur, T0); L.forEach((p, i) => s.ekle(T0 + 1000 * (i + 1), p[0] + G.E[i][1] / KY, p[1] + G.E[i][0] / KX, Math.max(4, G.gp * 1.6))); return s.savt - (L[L.length - 1][2] - 1); };
+for (const [is, ad, tur] of [['bosluk-tavaf', 'tavaf', TAVAF], ['bosluk-say', "sa'y", SAY]]) calis(is, () => {
+    let n = 0, sessiz = 0, yanlis = 0, cevapli = 0, soru = 0; while (n < 36) {
+      const L = yuruyus(tur), g = Math.round(R() < 0.5 ? arasi(6, 90) : arasi(90, 900)), G = gurultu(L); if (L.length < g + 80 || kesintisiz(tur, L, G)) continue; n++; const a = Math.floor(arasi(1, L.length - g - 60)), o = sina(tur, L, G, a, g, false, n % 2); if (o.fark) { yanlis++; if (!o.soru) sessiz++; } if (o.soru) { soru++; if (sina(tur, L, G, a, g, true, n % 2).fark) cevapli++; }
     }
-    bak(!sessiz && cevapli <= soru * 0.004 && !kisaSoru, `${ad}: ekran ${n} yürüyüşte 6 sn - 15 dk kapandı; ${yanlis} kez sayı şaşabilirdi, sormadan geçilen ${sessiz}; cevaptan sonra doğru ${soru - cevapli}/${soru} (10 saniyeden kısa kesintide gereksiz soru ${kisaSoru}/${kisa})`);
-  }
+    bak(!sessiz && soru > 8 && cevapli <= 1, `${ad}: ekran ${n} yürüyüşte 6 sn - 15 dk kapandı, yarısında sayfa da kapandı; ${yanlis} kez sayı şaşabilirdi, sormadan geçilen ${sessiz}; cevaptan sonra doğru ${soru - cevapli}/${soru}`);
+});
+
+// ---- konum kesilince ne söylüyor, saçını kes hatırlatması ne zaman çıkıyor? ----
+calis('haber', () => {
+  const daire = f => { const a = HY - f * 2 * Math.PI; return [KA.lat + 30 * Math.cos(a) / KY, KA.lon + 30 * Math.sin(a) / KX]; }, yol = s => { const n = Math.floor(s), q = s - n, t = n % 2 ? 1 - q : q; return [SF.lat + (MR.lat - SF.lat) * t, SF.lon + (MR.lon - SF.lon) * t]; };
+  const kur = (tur, yer) => { const saat = { t: T0 }, s = sekme(new Depo(), saat); s.A.basla(tur, false); s.sozler.length = 0; let x = 0; return { s, git: (n, hiz, var_ = true, h = 6) => { for (let i = 0; i < n; i++) { saat.t += 1000; x += hiz; if (var_) s.konum(...yer(x), h); if (i % 5 === 0) s.tik(); } }, soz: () => s.sozler.splice(0).join(' | ') }; };
+  const T = 1.1 / (60 * Math.PI), Y = 1.3 / 378, KES = 'Konum gelmiyor, sayamıyorum. Gelene kadar şaftını sen say.';
+  { const k = kur('tavaf', daire); k.git(100, T); k.git(30, T, false); const bir = k.soz(); k.git(35, T); const iki = k.soz(); bak(!bir && !iki, '30 saniyelik kesintide boşuna uyarmıyor'); }
+  { const k = kur('tavaf', daire); k.git(100, T); k.git(170, T, false); const bir = k.soz(), y = k.s.durum().yas; k.git(20, T); const iki = k.soz(), d = k.s.durum(); k.s.A.savtSec(2, 0); k.git(150, T); const uc = k.soz(); bak(bir === KES && y >= 160 && iki === 'Sayım durmuştu. Kaçıncı şaftta olduğunu seç.' && d.supheli && uc === 'İkinci şaft tamamlandı.' && !k.s.durum().supheli, 'uzun kesintide bir kez haber veriyor, dönünce soruyor, cevaptan sonra normal sürüyor'); if (bir !== KES) console.log({ bir, y, iki, uc, d }); }
+  { const k = kur('tavaf', daire); k.git(100, T); k.git(170, T, false); k.soz(); k.git(180, T); const s = k.soz(); bak(/^Sayım durmuştu.*\| Sayaçta 1 şaft var ama arada durmuştu/.test(s), 'cevap gelmeden sayılan şavt kesinmiş gibi söylenmiyor'); if (!/Sayaçta 1/.test(s)) console.log(s); }
+  { const k = kur('tavaf', daire); k.git(100, T); k.git(120, T, true, 80); const s = k.soz(), d = k.s.durum(); bak(s === KES && d.yas >= 115 && d.savt === 0, 'GPS çok zayıfken de (±80 m) sayamadığını söylüyor'); if (s !== KES) console.log(s, d.yas); }
+  { const k = kur('say', yol); k.git(20, 0); k.git(Math.round(0.55 / Y), Y); k.git(170, 0, false); const a = k.soz(); k.git(15, Y); const b = k.soz(); bak(a === KES && (b === 'Konum geldi, sayım sürüyor.' || /^Sayım durmuştu/.test(b)), "sa'yde konum dönünce sayımın sürdüğünü ya da sorunu söylüyor"); }
+  { const k = kur('say', yol); k.git(20, 0); k.git(Math.round(4.4 / Y), Y); k.git(500, Y, false); k.git(Math.round(2.2 / Y), Y); const d = k.s.durum(); k.s.A.savtSec(8, 0); const e = k.s.durum(); bak(d.supheli && !d.sacBekliyor && e.savt === 7 && e.sacBekliyor > 0, "sayı şüpheliyken 'saçını kes' demiyor, cevap verilince hatırlatıyor"); if (!d.supheli || !e.sacBekliyor) console.log(d, e); }
+  { const k = kur('say', yol); k.git(20, 0); k.git(Math.round(6.3 / Y), Y); const a = k.s.durum().sacBekliyor; k.s.A.elle(1); const b = k.s.durum().sacBekliyor; bak(!a && b > 0, 'yedinci şavt elle eklenince de hatırlatıyor'); }
+  // 2.2 ile başlamış, güncelleme sırasında süren sayım
+  { const depo = new Depo(), saat = { t: T0 }; let s = sekme(depo, saat); s.A.basla('tavaf', false); for (let i = 1; i < 400; i++) { saat.t += 1000; s.konum(...daire(i * T), 6); } const o = s.durum(), d = JSON.parse(depo.getItem('tavafSayaciSuren')); for (const k of ['supheliSn', 'supheliCok', 'sonKonum', 'sonLat', 'sonLon', 'bekleyen', 'donus', 'kesit']) delete d.s[k]; for (const k of ['sonZaman', 'yolda', 'disari']) delete d.gecis[k]; d.sonOlcum = saat.t; d.gizli = 0; d.supheli = null; depo.setItem('tavafSayaciSuren', JSON.stringify(d)); s = sekme(depo, saat); saat.t += 1000; s.konum(...daire(400 * T), 6); const y = s.durum(); d.supheli = { sn: 200, enCok: 2 }; depo.setItem('tavafSayaciSuren', JSON.stringify(d)); const z = sekme(depo, saat).durum(); bak(y.savt === o.savt && !y.supheli && z.supheli && z.supheli.sn === 200, '2.2 ile başlamış sayım güncellemeden sonra şaşmadan sürüyor'); if (y.supheli) console.log(o, y); }
 });
 
 // ---- iPhone'un yön algılayıcısı ----

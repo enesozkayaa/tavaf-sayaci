@@ -1,6 +1,7 @@
 import io.github.enesozkayaa.tavafsayaci.Gecis;
 import io.github.enesozkayaa.tavafsayaci.Sayac;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -60,7 +61,7 @@ public class SayacTest {
 
     /** Servisin yaptığını yapar. Döner: {tavaf şavtı, sa'y şavtı (-1: geçilmedi), geçiş anı (sn), geçişte yol oranı*100}. */
     static int[] umre(Yol y, double g, long tohum) {
-        Random r = new Random(tohum); Sayac t = new Sayac(Sayac.TAVAF, 0), s = null; Gecis q = new Gecis(); double a = 0, b = 0; int an = -1, oran = -1;
+        Random r = new Random(tohum); Sayac t = new Sayac(Sayac.TAVAF, 0), s = null; Gecis q = new Gecis(t); double a = 0, b = 0; int an = -1, oran = -1;
         for (int i = 0; i < y.n.size(); i++) {
             a = a * 0.93 + r.nextGaussian() * g * 0.235; b = b * 0.93 + r.nextGaussian() * g * 0.235;      // yavaş gezen GPS hatası; ölçümlerin %68'i g metre içinde
             double e = y.n.get(i)[0] + a + r.nextGaussian() * g * 0.15, k = y.n.get(i)[1] + b + r.nextGaussian() * g * 0.15, la = Sayac.KABE_LAT + k / 110574, lo = Sayac.KABE_LON + e / CL; long z = (i + 1) * 1000L;
@@ -132,24 +133,35 @@ public class SayacTest {
         esit(dogru >= n * 0.99 ? "iyi" : "kötü", "iyi", "konum " + bosluk + " kez kesilip döndü: doğru sayım " + dogru + "/" + n);
     }
 
-    /** Aynı yürüyüşleri tarayıcı sürümüyle (sahte.js) karşılaştırmak için dosyaya yazar. Son üçünde konum arada kesilir. */
+    /**
+     * Aynı yürüyüşleri tarayıcı sürümüyle (sahte.js) karşılaştırmak için dosyaya yazar: altısı kesintisiz, üçü kısa, altısı uzun kesintili.
+     * Ünlemle başlayan satırlar kullanıcının yaptıklarıdır (+1, -1, hizadayım, kaçıncı şavtta olduğu, sa'ye geç).
+     */
     static void kiyasYaz(String dosya) throws Exception {
+        final long T = 1700000000000L; int cevap = 0;
         try (java.io.PrintWriter w = new java.io.PrintWriter(dosya, "UTF-8")) {
-            for (int i = 0; i < 9; i++) {
-                Random r = new Random(i); int k = -1, bos = 0; Yol y = new Yol().tavaf(7.05, 14 + i % 6 * 6, 1.0).git(SAF[0], SAF[1], 1.2).dur(90).say(3, 1.3, 10); Sayac t = new Sayac(Sayac.TAVAF, 5), s = null; Gecis q = new Gecis();
+            for (int i = 0; i < 15; i++) {
+                Random r = new Random(i); int k = -1, bos = 0, bekle = 0; Yol y = new Yol().tavaf(7.05, 14 + i % 6 * 6, 1.0); if (i % 4 == 1) { List<double[]> g = new ArrayList<>(y.n.subList(380, 500)), z = new ArrayList<>(g); Collections.reverse(z); z.addAll(g); y.n.addAll(500, z); }      // iki dakika ters yönde, sonra yine ileri
+                y.git(SAF[0], SAF[1], 1.2).dur(90).say(i > 8 ? 7 : 3, 1.3, 10); Sayac t = new Sayac(Sayac.TAVAF, T), s = null; Gecis q = new Gecis(t);
                 w.println("yeni"); for (int j = 0; j < y.n.size(); j++) {
-                    if (i > 5 && bos == 0 && r.nextInt(150) == 0) bos = 5 + r.nextInt(140); if (bos > 0) { bos--; continue; } k++;
-                    double la = Sayac.KABE_LAT + (y.n.get(j)[1] + r.nextGaussian() * (2 + i)) / 110574, lo = Sayac.KABE_LON + (y.n.get(j)[0] + r.nextGaussian() * (2 + i)) / CL, h = 4 + r.nextInt(12) + (r.nextInt(40) == 0 ? 50 : 0); long z = 1000L * (j + 1) + 1700000000000L;
-                    if (k == 700 && s == null) t.elle(1); if (k == 760 && s == null) t.elle(-1); if (k == 300 && i == 2) t.buradanBasla();
+                    if (i > 5 && bos == 0 && r.nextInt(i > 8 ? 350 : 150) == 0) bos = 5 + r.nextInt(i > 8 ? 600 : 140); if (bos > 0) { bos--; continue; } k++;
+                    double la = Sayac.KABE_LAT + (y.n.get(j)[1] + r.nextGaussian() * (2 + i % 9)) / 110574, lo = Sayac.KABE_LON + (y.n.get(j)[0] + r.nextGaussian() * (2 + i % 9)) / CL, h = 4 + r.nextInt(12) + (r.nextInt(40) == 0 ? 50 : 0); long z = 1000L * (j + 1) + T;
+                    Sayac a = s != null ? s : t; String is = null;
+                    if (k == 700 && s == null) { a.elle(1); is = "elle;1"; } else if (k == 760 && s == null) { a.elle(-1); is = "elle;-1"; } else if (k == 300 && i == 2) { a.buradanBasla(); is = "buradan"; }
+                    else if (k == 1300 && i == 10 && s == null) { s = q.aday != null ? q.aday : q.yeniSay(z); is = "gec;" + z; }
+                    else if (a.supheli() && ++bekle > 40) { int n = 1 + r.nextInt(i % 2 == 0 ? 8 : 4), c = r.nextInt(3); a.savtKur(n, c); is = "kur;" + n + ";" + c; bekle = 0; cevap++; }
+                    if (is != null) w.println("!" + is);
                     if (s != null) s.ekle(z, la, lo, h); else { t.ekle(z, la, lo, h); if (q.ekle(z, la, lo, h) && t.bitti()) s = q.aday; }
-                    Sayac a = s != null ? s : t; w.println(z + ";" + la + ";" + lo + ";" + h + ";" + a.tur + ";" + a.savt + ";" + a.basladi + ";" + a.ilerleme);
+                    a = s != null ? s : t; w.println(z + ";" + la + ";" + lo + ";" + h + ";" + a.tur + ";" + a.savt + ";" + a.basladi + ";" + a.ilerleme + ";" + a.supheliSn + ";" + a.supheliCok + ";" + a.bakiliyor() + ";" + a.hizada() + ";" + a.kesik(z + 60000) + ";" + (q.aday == null || s != null ? "" : q.aday.savt + "," + q.aday.supheliCok) + ";" + (a.uyari == null ? "" : a.uyari));
                 }
             }
         }
+        esit(cevap >= 10 ? "iyi" : "az: " + cevap, "iyi", "karşılaştırma dosyasında cevaplanan soru: " + cevap);
     }
 
     public static void main(String[] a) throws Exception {
         System.setOut(new java.io.PrintStream(System.out, true, "UTF-8"));
+        if (a.length > 0) { kiyasYaz(a[0]); System.exit(hata == 0 ? 0 : 1); }      // yalnız karşılaştırma dosyası
         esit(Math.round(Sayac.HACER_YON), 105, "Hacerülesved yönü");
         // Hizada başlayıp tam 7 tur
         esit(tavaf(2, 7.05, 30, 0, 1, 5).savt, 7, "temiz 7 tur, 30 m");
@@ -187,7 +199,6 @@ public class SayacTest {
         gecisler();
         zorGps();
         kesinti();
-        kiyasYaz("build/test/kiyas.txt");
         sureklilik();
 
         System.out.println(hata == 0 ? "\nHepsi tamam ✔" : "\n" + hata + " HATA");
