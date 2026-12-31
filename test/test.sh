@@ -9,7 +9,7 @@ $JAVA SayacTest build/test/kiyas.txt      # önce bu: sahte-test ve iphone-test 
 # Kalanlar birbirini beklemez, aynı anda çalışır. Yalnız aksayanlar ve özetler yazılır.
 i=0
 for t in "$JAVA SayacTest" "bash test/servis/test.sh" "node test/sahte-test.js" "node test/iphone-test.js sakla" "node test/iphone-test.js bosluk-tavaf" "node test/iphone-test.js bosluk-say" "node test/iphone-test.js haber" "$JAVA KesintiTest" "node test/iphone-test.js yon" "node araclar/cevrimdisi.js --denetle" \
-  "node test/izci-test.js" "node test/deneme-test.js tavaf" "node test/deneme-test.js say" "node test/deneme-test.js umre temiz" "node test/deneme-test.js umre kotu" "$JAVA io.github.enesozkayaa.tavafsayaci.OrtakTest" "node test/ortak-test.js"; do
+  "node test/izci-test.js" "node test/deneme-test.js tavaf" "node test/deneme-test.js say" "node test/deneme-test.js umre temiz" "node test/deneme-test.js umre kotu" "$JAVA io.github.enesozkayaa.tavafsayaci.OrtakTest" "node test/ortak-test.js" "node test/vakit-test.js"; do
   i=$((i + 1)); { b=$SECONDS; $t 2>&1 || echo "✘ KALDI"; echo "== ${t#"$JAVA "} ($((SECONDS - b)) sn)"; } > "build/test/$i.txt" &
 done; wait
 grep -hv "^✔" build/test/[0-9]*.txt || true

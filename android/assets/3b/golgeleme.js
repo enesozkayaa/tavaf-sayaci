@@ -98,7 +98,7 @@ in vec2 vU; out vec4 o; uniform int uK; uniform float uB;
   void main(){ vec3 p=aP*vec3(iA.w,iB.z,1.),n=aN.xyz/vec3(iA.w,iB.z,1.); p=vec3(iB.x*p.x+iB.y*p.z,p.y,-iB.y*p.x+iB.x*p.z)+iA.xyz; vN=vec3(iB.x*n.x+iB.y*n.z,n.y,-iB.y*n.x+iB.x*n.z);
     vP=p; vU=aU; vC=vec4(aC.rgb*aC.rgb,aC.a); vI=aM.zw; vK=floor(aM.x*255.+.5); vE=floor(aM.y*255.+.5); vS=iB.w; gl_Position=uVP*vec4(p,1.); }`;
   const DUNYA_FS = ORTAK + CIKIS + `in vec3 vP,vN; in vec2 vU; in vec4 vC; in vec2 vI; flat in float vK,vE,vS; out vec4 o;
-  uniform sampler2DArray tMal; uniform sampler2D tKis; uniform vec3 uLamba[8]; uniform vec2 uSaat,uKesit; uniform float uYesil;
+  uniform sampler2DArray tMal; uniform sampler2D tKis; uniform vec3 uLamba[8]; uniform vec2 uSaat,uKesit; uniform float uYesil,uEzan;
   void main(){
     vec3 N=normalize(vN),V=normalize(uGoz-vP),alb=vC.rgb; float pur=vC.a,met=step(127.5,vK),k=mod(vK,128.),ao=vI.x; vec3 lam=uLamba[0]*vI.y*vI.y;
     vec3 isi=vec3(0.);
@@ -128,6 +128,10 @@ in vec2 vU; out vec4 o; uniform int uK; uniform float uB;
       vec2 p=vU; float r=length(p),a=atan(p.x,p.y); float ci=smoothstep(.012,.0,abs(fract(a/6.2831853*12.+.5)-.5)*r*.5236-.018)*smoothstep(.74,.76,r)*smoothstep(.95,.93,r); float dk=smoothstep(.006,.0,abs(fract(a/6.2831853*60.+.5)-.5)*r*.1047-.006)*smoothstep(.87,.88,r)*smoothstep(.95,.94,r);
       vec2 s=vec2(sin(uSaat.x),cos(uSaat.x)),d=vec2(sin(uSaat.y),cos(uSaat.y)); float ka=step(abs(dot(p,vec2(s.y,-s.x))),.045*(1.-.5*dot(p,s)/.55))*step(-.12,dot(p,s))*step(dot(p,s),.55), kb=step(abs(dot(p,vec2(d.y,-d.x))),.032*(1.-.5*dot(p,d)/.84))*step(-.16,dot(p,d))*step(dot(p,d),.84); float sek=max(max(ci,dk),max(max(ka,kb),step(r,.06)));
       float halka=smoothstep(.985,.965,r); alb=mix(vec3(.80,.81,.78),vec3(.02,.07,.04),sek); isi=mix(uLamba[5],vec3(.02,.30,.10)*uLamba[5].g,sek)*halka; }
+#ifndef IC_MEKAN
+    // ezan vakti saat kulesinin tepesinde yanıp sönen beyaz ve yeşil ışıklar
+    if(vE==7.&&uEzan>0.){ vec3 q=vP*.55; float a=h1(dot(floor(q),vec3(1.7,9.2,5.3))),r=length((fract(q)-.5)*(1.-abs(N))); isi+=uEzan*smoothstep(.36,.16,r)*step(.5,fract(a*9.7+uZaman*(.7+a*.8)))*mix(vec3(.08,1.6,.40),vec3(1.5,1.5,1.4),step(.5,fract(a*31.))); }
+#endif
 #ifdef IC_MEKAN
     lam+=vec3(.03,.62,.17)*uYesil*smoothstep(uKesit.x-3.,uKesit.x+3.,-vP.z)*smoothstep(uKesit.y+3.,uKesit.y-3.,-vP.z)*(.35+.65*vI.x);
 #endif

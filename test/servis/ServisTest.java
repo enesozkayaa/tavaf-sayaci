@@ -121,6 +121,22 @@ public class ServisTest {
 
         // 13) Sesi ve titreşimi kapatan sessiz kalır, soru ekranda yine çıkar
         sifirla(15); AYAR.put("sesli", false); AYAR.put("titresim", false); t0 = Vibrator.sayi; basla("tavaf"); tavaf(0, .6, GPS); tavaf(.6, 1.6, YOK); tavaf(1.6, 1.7, GPS); o = d(); bak(soz().isEmpty() && Vibrator.sayi == t0 && !o.isNull("supheli"), "ses ve titreşim kapalıysa sessizce soruyor", o);
+
+        // 14) Mekke ezanı: 10 dakika kala bir kez söyler, şavt duyurusunun üstüne binmez, sayıma dokunmaz
+        sifirla(18); basla("tavaf"); tavaf(0, 7.03, GPS); JSONObject sade = d();
+        sifirla(18); long bas = TakipServisi.saat.getAsLong(), ezan = (bas + 342000 + 657000) / 60000 * 60000 + 60000; A.ezanlar((bas - 5000) + "=Öğle;" + ezan + "=İkindi;" + (ezan + 8000000) + "=Akşam"); basla("tavaf"); t0 = Vibrator.sayi;
+        tavaf(0, 1.5, GPS); s = soz(); b = bildirim(7); long dk = ezan / 60000 + 180; String es = String.format(Locale.US, "%02d:%02d", dk / 60 % 24, dk % 60); bak(s.equals("Birinci şaft tamamlandı.") && b.equals("Tavaf: 1 / 7 / 2. şavttasın · İkindi ezanı " + es), "bildirimde sıradaki ezanın Mekke saati yazıyor", s, b, es);
+        while (TakipServisi.saat.getAsLong() < ezan - 660000 - 30000) dur(1, GPS); double yol = 1.5; while (TakipServisi.saat.getAsLong() < ezan - 660000 - 4000) dur(1, GPS); soz();
+        tavaf(yol, 7.03, GPS); s = soz(); o = d(); bak(s.startsWith("İkindi ezanına 10 dakika var. | İkinci şaft tamamlandı.") && s.indexOf("ezan") == s.lastIndexOf("ezan") && o.getInt("savt") == 7, "ezana 10 dakika kala bir kez söylüyor", s, o);
+        sifirla(18); bas = TakipServisi.saat.getAsLong(); basla("tavaf"); A.ezanlar((bas + 342000 + 655000) + "=İkindi"); tavaf(0, 7.03, GPS); s = soz(); o = d();
+        bak(s.startsWith("Birinci şaft tamamlandı. | İkinci şaft tamamlandı. | İkindi ezanına 10 dakika var. | Üçüncü şaft tamamlandı."), "şavt bitmek üzereyken bekliyor, önce şavtı söylüyor", s);
+        bak(o.getInt("savt") == 7 && o.getInt("noktaSayisi") == sade.getInt("noktaSayisi") && o.getDouble("ilerleme") == sade.getDouble("ilerleme") && o.getDouble("uzaklik") == sade.getDouble("uzaklik"), "ezan haberi sayımı hiç değiştirmiyor", o, sade);
+        sifirla(19); bas = TakipServisi.saat.getAsLong(); basla("tavaf"); A.ezanlar((bas + 700000) + "=Akşam"); tavaf(0, .5, GPS); s = soz(); oldur(); SystemClock.an += 5000; A.devamEt(); Handler.calistir(); tavaf(.55, .95, GPS); b = soz(); bak(s.equals("Akşam ezanına 10 dakika var.") && b.isEmpty(), "uygulama kapanıp açılınca aynı ezanı yeniden söylemiyor", s, b);
+        sifirla(22); bas = TakipServisi.saat.getAsLong(); basla("tavaf"); ezan = (bas + 342000 + 60000) / 60000 * 60000 + 60000; A.ezanlar(ezan + "=Akşam;" + (ezan + 5400000) + "=Yatsı"); tavaf(0, 1.2, GPS); b = bildirim(7); while (TakipServisi.saat.getAsLong() < ezan + 6000) dur(1, GPS); s = bildirim(7); dk = ezan / 60000 + 270; es = String.format(Locale.US, "%02d:%02d", dk / 60 % 24, dk % 60);
+        bak(b.contains("2. şavttasın · Akşam ezanı ") && s.contains("2. şavttasın · Yatsı ezanı " + es), "ezan okununca bildirimde sıradaki ezan yazıyor", b, s, es);
+        sifirla(20); AYAR.put("sesli", false); AYAR.put("titresim", false); bas = TakipServisi.saat.getAsLong(); t0 = Vibrator.sayi; basla("tavaf"); A.ezanlar((bas + 700000) + "=Akşam"); tavaf(0, .9, GPS); bak(soz().isEmpty() && Vibrator.sayi == t0, "ses ve titreşim kapalıysa ezanda da sessiz");
+        sifirla(21); bas = TakipServisi.saat.getAsLong(); basla("tavaf"); A.ezanlar((bas + 100000) + "=Akşam;bozuk;=;x=y"); tavaf(0, .9, GPS); s = soz(); bak(s.isEmpty() && d().getInt("savt") == 0, "2 dakikadan az kaldıysa söylemiyor, bozuk listeye takılmıyor", s);
+
         sifirla(0); for (File f : new File("build/test").listFiles((x, ad) -> ad.startsWith("servis"))) { for (File g : f.listFiles()) { if (g.isDirectory()) for (File h : g.listFiles()) h.delete(); g.delete(); } f.delete(); }
         System.out.println(hata == 0 ? "Hepsi tamam ✔" : hata + " sorun ✘"); System.exit(hata == 0 ? 0 : 1);
     }

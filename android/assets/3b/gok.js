@@ -33,11 +33,11 @@ const Gok = (() => {
   // ---------- Hava saçılması ----------
   const RG = 6360, RT = 6460, BR = [5.802e-3, 13.558e-3, 33.1e-3], OZ = [0.65e-3, 1.881e-3, 0.085e-3];
   const TOZ = [1.02, 0.96, 0.84];               // çöl tozu: mavi biraz daha çok soğurulur
-  let BM = 7.2e-3, T = null; const NH = 24, NM = 64;
+  let BM = 7.2e-3, T = null, TB = 0; const NH = 24, NM = 64;
   const yog = h => [Math.exp(-h / 8), Math.exp(-h / 1.2), Math.max(0, 1 - Math.abs(h - 25) / 15)];
   const cikis = (r, mu, Rr) => { const b = r * mu; return -b + Math.sqrt(Math.max(0, b * b - r * r + Rr * Rr)); };
   function tablo() {
-    T = new Float32Array(NH * NM * 3);
+    if (TB === BM) return; TB = BM; T = new Float32Array(NH * NM * 3);
     for (let a = 0; a < NH; a++) for (let b = 0; b < NM; b++) {
       const h = 60 * (a / (NH - 1)) ** 2, mu = -0.25 + 1.25 * (b / (NM - 1)), r = RG + h, s = cikis(r, mu, RT), n = 32; let o = [0, 0, 0];
       for (let k = 0; k < n; k++) { const x = (k + 0.5) / n, ds = s / n, t = s * x, hh = Math.sqrt(r * r + t * t + 2 * r * mu * t) - RG; if (hh < 0) { o = [1e3, 1e3, 1e3]; break; } const y = yog(hh); for (let c = 0; c < 3; c++) o[c] += (BR[c] * y[0] + BM * 1.11 * (2 - TOZ[c]) * y[1] + OZ[c] * y[2]) * ds; }
@@ -75,8 +75,9 @@ const Gok = (() => {
   // Projektörler: çatıdaki direkler (yön, yükseklik açısı)
   const PROJ = Array.from({ length: 14 }, (_, i) => { const a = (i * 360 / 14 + 7) * R, e = (19 + 9 * ((i * 7) % 3) / 2) * R; return [Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)]; });
 
-  // t: gerçek zaman (ms)
-  function hesapla(t, sec = {}) {
+  // t: gerçek zaman (ms). Hesap parça parça yapılabilir (Sahne her karede birkaç satır ilerletir), görüntü takılmaz
+  function hesapla(t, sec) { const g = adimla(t, sec); for (; ;) { const a = g.next(); if (a.done) return a.value; } }
+  function* adimla(t, sec = {}) {
     BM = sec.toz ?? 7.2e-3; tablo();
     const G = gunes(t), A = ay(t), gd = yonu(G.y, G.az), ad = yonu(A.y, A.az), gece = 1 - yum(-3, 5, G.y), o = [0, 0, 0];
     // güneş ışığı (hava içinden geçince sararır, kızarır)
@@ -86,11 +87,11 @@ const Gok = (() => {
     const gokF = (x, y, z, q) => { gokRengi(Math.max(y, 0), x * gd[0] + y * gd[1] + z * gd[2], gd[1], q); const k = 1 - Math.max(0, y), s = 0.0021 * k * k * k + 0.00042; q[0] += s * 1.0; q[1] += s * 0.92; q[2] += s * 0.95; const am = 0.00016 * ayG; q[0] += am * 0.8; q[1] += am; q[2] += am * 1.4; return q; };
     // gökyüzü dokusu: ufka yakın yerler daha sık örneklenir
     const gok = new Float32Array(GW * GH * 4);
-    for (let j = 0; j < GH; j++) { const e = ((j + 0.5) / GH) ** 2 * Math.PI / 2, y = Math.sin(e), q = Math.cos(e); for (let i = 0; i < GW; i++) { const a = (i + 0.5) / GW * 2 * Math.PI; gokF(Math.cos(a) * q, y, Math.sin(a) * q, o); const p = (j * GW + i) * 4; gok[p] = o[0]; gok[p + 1] = o[1]; gok[p + 2] = o[2]; gok[p + 3] = 1; } }
+    for (let j = 0; j < GH; j++) { const e = ((j + 0.5) / GH) ** 2 * Math.PI / 2, y = Math.sin(e), q = Math.cos(e); for (let i = 0; i < GW; i++) { const a = (i + 0.5) / GW * 2 * Math.PI; gokF(Math.cos(a) * q, y, Math.sin(a) * q, o); const p = (j * GW + i) * 4; gok[p] = o[0]; gok[p + 1] = o[1]; gok[p + 2] = o[2]; gok[p + 3] = 1; } yield; }
     const gokOku = (x, y, z, q) => { const v = Math.sqrt(Math.asin(kis(y, 0, 1)) / (Math.PI / 2)) * GH - 0.5, u = (Math.atan2(z, x) / (2 * Math.PI) + 1) % 1 * GW - 0.5, j = kis(Math.round(v), 0, GH - 1), i = ((Math.round(u) % GW) + GW) % GW, p = (j * GW + i) * 4; q[0] = gok[p]; q[1] = gok[p + 1]; q[2] = gok[p + 2]; return q; };
     // yalnız gökten gelen ışınlık → zemin ve yapıların parlaklığı
     const S0 = shKur((x, y, z, q) => { if (y > 0) gokOku(x, y, z, q); else q[0] = q[1] = q[2] = 0; });
-    const EP = 0.105 * gece, projR = [1.0, 0.965, 0.9].map(k => k * EP);                       // projektör ışınlığı (yatay düzlemde)
+    yield; const EP = 0.105 * gece, projR = [1.0, 0.965, 0.9].map(k => k * EP);                       // projektör ışınlığı (yatay düzlemde)
     const yukari = shOku(S0, 0, 1, 0), dogru = Math.max(0, gd[1]);
     const zem = [0, 1, 2].map(c => 0.74 * (yukari[c] + (gR[c] * dogru + projR[c]) / Math.PI));    // beyaz mermerden yansıyan
     const isikli = (x, y, z, q) => {       // merkezden bakınca çevre: zemin, yapılar, gök
@@ -107,7 +108,8 @@ const Gok = (() => {
     const pg = 0.0011, pk = EP / (PROJ.reduce((s, p) => s + p[1], 0) * 2 * Math.PI * pg);     // her projektör küçük ve çok parlak bir leke
     const tam = (x, y, z, q) => { isikli(x, y, z, q); if (gece > 0) for (const p of PROJ) { const d = 1 - (x * p[0] + y * p[1] + z * p[2]); if (d < 0.02) { const k = pk * Math.exp(-d / pg); q[0] += k; q[1] += k * 0.965; q[2] += k * 0.9; } } return q; };
     const cevre = new Float32Array(CW * CH * 4);
-    for (let j = 0; j < CH; j++) { const e = (j + 0.5) / CH * Math.PI, y = Math.cos(e), q = Math.sin(e); for (let i = 0; i < CW; i++) { const a = (i + 0.5) / CW * 2 * Math.PI, p = (j * CW + i) * 4; tam(Math.cos(a) * q, y, Math.sin(a) * q, o); cevre[p] = o[0]; cevre[p + 1] = o[1]; cevre[p + 2] = o[2]; cevre[p + 3] = 1; } }
+    for (let j = 0; j < CH; j++) { const e = (j + 0.5) / CH * Math.PI, y = Math.cos(e), q = Math.sin(e); for (let i = 0; i < CW; i++) { const a = (i + 0.5) / CW * 2 * Math.PI, p = (j * CW + i) * 4; tam(Math.cos(a) * q, y, Math.sin(a) * q, o); cevre[p] = o[0]; cevre[p + 1] = o[1]; cevre[p + 2] = o[2]; cevre[p + 3] = 1; } if (j & 1) yield; }
+    yield;
     const sh = shKur((x, y, z, q) => { isikli(x, y, z, q); return q; });
     // projektörlerin yumuşak ışığını ayrıca kat (küçük lekeler kaba örneklemede kaybolmasın)
     if (gece > 0) PROJ.forEach(p => { const b = shT(p[0], p[1], p[2]), w = pk * 2 * Math.PI * pg; for (let k = 0; k < 9; k++) for (let c = 0; c < 3; c++) sh[k * 3 + c] += w * [1, 0.965, 0.9][c] * b[k] * SHk[k] * SHk[k] * SHa[k]; });
@@ -117,6 +119,6 @@ const Gok = (() => {
     const bk = 0.78 - 0.30 * yum(12, 1, G.y) * (1 - gece), bey = [0, 1, 2].map(c => Math.pow(zem[1] / zem[c], bk));
     return { t, gunes: G, ay: A, gd, ad, gR, gece, gok, GW, GH, cevre, CW, CH, sh, poz, bey, zem, projR, ayG, ufukR: gokOku(1, 0.02, 0, [0, 0, 0]).slice(), PROJ };
   }
-  return { hesapla, gunes, ay, yonu, shKur, shOku, PROJ, SHk, SHa, shT };
+  return { hesapla, adimla, gunes, ay, yonu, shKur, shOku, PROJ, SHk, SHa, shT };
 })();
 if (typeof module === 'object' && module && module.exports) module.exports = Gok;

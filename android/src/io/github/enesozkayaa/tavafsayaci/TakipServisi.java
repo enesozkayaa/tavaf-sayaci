@@ -65,6 +65,7 @@ public class TakipServisi extends Service implements LocationListener {
     private double agLat = 0, agLon = 0;                       // son ağ konumu
     private long sonGelis = 0; private int zamansiz = 0;       // zamanı hep geride kalan GPS konumları
     private boolean kayip = false;                             // konumun kesildiği kullanıcıya söylendi
+    private long sozAn = 0, ezanYazili = 0;                    // son söz ne zaman söylendi, bildirimde hangi ezan yazıyor
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -146,7 +147,7 @@ public class TakipServisi extends Service implements LocationListener {
         else if (s.bitti() && s.tur == Sayac.TAVAF && otoSay()) yazi = "Tavafın bitti. Safâ'ya varınca sa'y sayımı kendiliğinden başlar.";
         else if (s.bitti()) yazi = "7 şavt tamamlandı. Allah kabul etsin.";
         else if (!s.basladi) yazi = s.tur == Sayac.TAVAF ? "Hacerülesved hizasını geçince sayım başlar" : "Safâ'ya varınca sayım başlar";
-        else yazi = (s.savt + 1) + ". şavttasın";
+        else yazi = (s.savt + 1) + ". şavttasın" + ezanYazi();
         Intent ac = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 0, ac, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, KANAL) : new Notification.Builder(this);
@@ -230,6 +231,7 @@ public class TakipServisi extends Service implements LocationListener {
             long z = simdi(); boolean kesik;
             synchronized (s) { kesik = !s.supheli() && z - dinlemeBasi > 45000 && s.kesik(z); }
             if (kesik && !kayip) { kayip = true; dikkat("Konum gelmiyor, sayamıyorum. Gelene kadar şavtını sen say."); bildirimiGuncelle(); }
+            try { ezanaBak(s); } catch (RuntimeException e) { /* ezan haberi hiçbir durumda sayımı durdurmasın */ }
             ana.postDelayed(this, 5000);
         }
     };
@@ -323,7 +325,43 @@ public class TakipServisi extends Service implements LocationListener {
         soyle(metin, "dikkat", a.getBoolean("zil", false) ? 700 : 0);
     }
 
+    // ---------- Mekke'nin sıradaki ezanı. Vakitleri sayfa hesaplar (vakit.js), burada yalnız saate bakılır; sayıma dokunmaz ----------
+    /** "zaman=ad;zaman=ad…" listesindeki ilk gelecek ezan: { zaman, ad } ya da null. */
+    private String[] siradakiEzan(long an) {
+        for (String p : getSharedPreferences("ayar", MODE_PRIVATE).getString("ezanlar", "").split(";")) {
+            int i = p.indexOf('=');
+            try { if (i > 0 && Long.parseLong(p.substring(0, i)) > an) return new String[] { p.substring(0, i), p.substring(i + 1) }; } catch (NumberFormatException e) { /* bozuk kayıt */ }
+        }
+        return null;
+    }
+
+    private String ezanYazi() {
+        String[] e = deneme ? null : siradakiEzan(saat.getAsLong());
+        ezanYazili = e == null ? 0 : Long.parseLong(e[0]);
+        if (e == null) return "";
+        long dk = ezanYazili / 60000 + 180;      // Mekke saati
+        return String.format(Locale.US, " · %s ezanı %02d:%02d", e[1], dk / 60 % 24, dk % 60);
+    }
+
+    /** Ezana 10 dakika kala bir kez, kısa haber. Şavt duyurusu önceliklidir: az önce bir söz söylendiyse ya da şavt bitmek üzereyse bekler. */
+    private void ezanaBak(Sayac s) {
+        long an = saat.getAsLong();
+        String[] e = siradakiEzan(an);
+        long t = e == null ? 0 : Long.parseLong(e[0]), kalan = t - an; boolean bitiyor;
+        if (ezanYazili != 0 && ezanYazili != t) { ezanYazili = t; bildirimiGuncelle(); }      // ezan okundu, bildirimde sıradaki yazsın
+        if (e == null) return;
+        SharedPreferences a = getSharedPreferences("ayar", MODE_PRIVATE);
+        if (kalan >= 660000 || kalan < 120000 || a.getLong("ezanSoylenen", 0) == t || simdi() - sozAn < 12000) return;
+        synchronized (s) { bitiyor = !s.bitti() && s.ilerleme > 0.94; }
+        if (bitiyor && kalan > 480000) return;
+        a.edit().putLong("ezanSoylenen", t).apply();
+        if (a.getBoolean("titresim", true)) titret(new long[] { 0, 120, 160, 120 });
+        if (a.getBoolean("zil", false)) zil(false);
+        soyle(e[1] + " ezanına " + kalan / 60000 + " dakika var.", "ezan", a.getBoolean("zil", false) ? 700 : 0);
+    }
+
     private void soyle(String metin, String kimlik, long gecikme) {
+        sozAn = simdi();
         if (!sesHazir || !getSharedPreferences("ayar", MODE_PRIVATE).getBoolean("sesli", true)) return;
         // Konuşma motoru "şavt"ı harf harf okuyor (şe a ve te); okunuşu aynı olan "şaft" yazıyoruz.
         final String m = okunus(metin);

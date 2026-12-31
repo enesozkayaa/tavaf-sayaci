@@ -24,6 +24,7 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <symbol id="i-kabe" viewBox="0 0 24 24"><path d="M4 8.2 12 5l8 3.2v9.6L12 21l-8-3.2z"/><path d="M4 8.2 12 11.4l8-3.2M12 11.4V21M4 11.2l8 3.2 8-3.2"/></symbol>
     <symbol id="i-tepe" viewBox="0 0 24 24"><path d="M2.5 19 8 9l4 6.2L15.4 10 21.5 19z"/><path d="M8 5.5h8m0 0-2.4-2.3M16 5.5l-2.4 2.3"/></symbol>
+    <symbol id="i-ezan" viewBox="0 0 24 24"><path d="M12 2.4v2.2M9 9.4c0-2.200 1.400-3.500 3-4.800 1.600 1.300 3 2.600 3 4.800zM10 9.400v11.200M14 9.400v11.200M7.500 20.600h9M8.600 13.400h6.800"/></symbol>
     <symbol id="i-dua" viewBox="0 0 24 24"><path d="M12 6.2C10 4.7 7 4.2 3.5 4.6v13.6c3.5-.4 6.5.1 8.5 1.6 2-1.5 5-2 8.5-1.6V4.6C17 4.2 14 4.7 12 6.2zM12 6.2v13.6"/></symbol>
     <symbol id="i-rehber" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="m15.4 8.6-2 4.8-4.8 2 2-4.8z"/></symbol>
     <symbol id="i-kayit" viewBox="0 0 24 24"><path d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3.5"/></symbol>
@@ -79,6 +80,8 @@
       <div id="halka"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="halka-zemin"/><circle cx="50" cy="50" r="44" class="halka-dolu" id="halkaDolu"/></svg><b id="sayi">0</b><i>/7</i></div>
       <div class="say-orta"><b id="sayimAd">Tavaf</b><span id="durumYazi"></span></div>
       <div class="say-sag"><span id="gpsEtiket" class="etiket">GPS</span><span id="denemeEtiket" class="etiket mor" hidden>Deneme</span></div>
+      <button id="vakit" class="vakit" aria-expanded="false"><svg aria-hidden="true"><use href="#i-ezan"/></svg><b id="vakitAd"></b><span id="vakitSaat"></span><small id="vakitAlt" hidden></small></button>
+      <div id="vakitler" class="vakitler" hidden></div>
     </header>
     <p id="uyariYazi" class="panel uyari" hidden></p>
     <div class="araclar" id="araclar">
@@ -186,7 +189,7 @@
       <label class="anahtar"><span>Sesli sayı<small>"Üçüncü şavt tamamlandı"</small></span><input type="checkbox" id="aSesli"></label>
       <label class="anahtar"><span>Hafif zil</span><input type="checkbox" id="aZil"></label>
       <button id="btnDene" class="dugme tam">Dene</button>
-      <p class="not">Sesli sayı için telefonda Türkçe metin okuma yüklü olmalı. Kulaklık takılıysa ses oradan gelir.</p>
+      <p class="not">Sesli sayı için telefonda Türkçe metin okuma yüklü olmalı. Kulaklık takılıysa ses oradan gelir. Mekke'de ezana 10 dakika kala verilen kısa haber de bu ayarlara uyar.</p>
     </div>
     <div class="kutu">
       <h3>Sayım</h3>
@@ -209,7 +212,7 @@
   </section>
 
   <!-- Kilit (cepteyken yanlış dokunmayı önler) -->
-  <div id="kilit" hidden><div class="kilit-ic"><div id="kilitAd">Tavaf</div><b id="kilitSayi">0</b><span>/ 7 şavt</span><p id="cepYazi"></p><button id="btnKilitAc">Açmak için basılı tut</button></div></div>
+  <div id="kilit" hidden><div class="kilit-ic"><div id="kilitAd">Tavaf</div><b id="kilitSayi">0</b><span>/ 7 şavt</span><p id="cepYazi"></p><p id="kilitVakit"></p><button id="btnKilitAc">Açmak için basılı tut</button></div></div>
 
   <div id="soru" hidden><div class="panel soru-ic" role="dialog" aria-modal="true"><h3 id="soruAd"></h3><p id="soruYazi"></p><div id="soruDugme"></div></div></div>
   <div id="bildiri" role="status" hidden></div>
@@ -217,6 +220,7 @@
   <script src="harita.js"></script>
   <script src="dua.js"></script>
   <script src="umre.js"></script>
+  <script src="vakit.js"></script>
   <script src="rehber.js"></script>
   <script src="sahte.js"></script>
   <script src="ortak.js"></script>

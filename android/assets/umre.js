@@ -30,13 +30,16 @@ const UMRE = {
     { s: 'Abdestim bozulursa', c: ['Tavaf abdestli yapılır. Tavafta abdestin bozulursa abdest alıp kaldığın yerden ya da baştan tamamla.', 'Sa\'yde abdestli olmak sünnettir. Tavafı abdestli yaptıysan, sa\'yde bozulsa da sa\'yin geçerlidir.'] },
     { s: 'Grubumdan ayrılırsam', c: ['Tavafa başlamadan Arkadaş bölümünden grup kurun. Herkes ötekileri görüntüde ve haritada kendi rengi, adı ve okuyla görür.', 'Yine de bir buluşma yeri konuşun; telefonun şarjı ya da interneti bitebilir.'] },
     { s: 'Âdet hâlindeyken', c: ['Âdetliyken tavaf yapılmaz, bitmesi beklenir. Tavafını yaptıktan sonra âdet olan kadın sa\'yini yapabilir, ceza gerekmez.'] },
+    { s: 'Tavaf ederken ezan okunursa', c: ['Ara verip namazı kılabilir, sonra tavafına kaldığın yerden devam edebilirsin. Namaz için verilen ara, şavtların peş peşe olmasını bozmaz; sa\'yde de böyledir.', 'Cenaze namazı ya da nafile namaz için tavafa ara vermek mekruhtur.', 'Sayım ekranının üstünde Mekke\'nin sıradaki ezanına kaç dakika kaldığı yazar. O satıra dokununca günün bütün vakitleri açılır.'] },
+    { s: 'Tavaf namazı ne zaman kılınmaz?', c: ['Tavaf günün her saatinde yapılır. Tavaf namazı ise Hanefî\'de kerahat vakitlerinde kılınmaz, vakit çıkınca kılınır.', 'Bu vakitler: sabah namazından sonra güneş doğup yükselene kadar (doğuşundan 40-50 dakika sonrası), öğleye yaklaşık 10 dakika kalmasından öğle girene kadar, ikindi namazından sonra akşam namazı kılınana kadar.', 'Diğer mezheplere göre her vakit kılınabilir. Diyanet, Hanefîlerin bu konuda diğer mezheplerin görüşüyle amel edebileceğini belirtir.'] },
     { s: 'Şavtlar arasında dinlensem', c: ['Yaşlılık, hastalık, kalabalık gibi bir sebeple ara verebilirsin. Sebepsiz uzun ara vermek mekruhtur ama tavaf ve sa\'y geçerlidir.'] },
     { s: 'Hangi duayı okumalıyım?', c: ['Tavafta ve sa\'yde belirli bir dua şart değildir. Kendi dilinde, içinden geldiği gibi dua edebilir, Kur\'an okuyabilirsin. Peygamberimizin okuduklarını okumak daha faziletlidir.'] }
   ],
   kaynaklar: [
     ['Kutsal İklimde Dua', 'Diyanet İşleri Başkanlığı', 'https://dijital.diyanet.gov.tr/File/Download?path=365_1.pdf&id=365'],
     ['Hac İlmihali', 'Diyanet İşleri Başkanlığı', 'https://hacumreegitim.hac.gov.tr/uploads/materials/mat_69c64640790e2.pdf'],
-    ['Hac ve Umre ile İlgili Fetvalar', 'Diyanet İşleri Başkanlığı', 'https://hacumreegitim.hac.gov.tr/uploads/materials/mat_69c160f1a149b.pdf']
+    ['Hac ve Umre ile İlgili Fetvalar', 'Diyanet İşleri Başkanlığı', 'https://hacumreegitim.hac.gov.tr/uploads/materials/mat_69c160f1a149b.pdf'],
+    ['Mekruh vakitler', 'Din İşleri Yüksek Kurulu', 'https://kurul.diyanet.gov.tr/tr/fetva/mekruh-vakitler-hangileridir-hangi-vakitlerde-kaza-ve-hangi/0193c42d-52b7-7186-d5b4-f1d3c950ad73']
   ]
 };
 if (typeof module === 'object' && module && module.exports) module.exports = UMRE;

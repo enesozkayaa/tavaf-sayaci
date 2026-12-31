@@ -32,7 +32,7 @@ window.geriTusu = () => {      // true: uygulama kapanmasın
   if (ekran !== 'e-ana') { goster(geriHedef()); return true; } return false;
 };
 let uyanik = true;
-window.uyandi = () => { uyanik = true; ayar = json(A.ayarlar()) || ayar; if (ekran === 'e-ana') { if (durumAl().calisiyor) goster('e-sayim'); else anaYenile(); } else if (ekran === 'e-sayim') { sayimYenile(); bakisKur(); } else if (ekran === 'e-arkadas') A.yonBasla(); Arkadas.yenile(); gorCalis(); };
+window.uyandi = () => { uyanik = true; ezanVer(); ayar = json(A.ayarlar()) || ayar; if (ekran === 'e-ana') { if (durumAl().calisiyor) goster('e-sayim'); else anaYenile(); } else if (ekran === 'e-sayim') { sayimYenile(); bakisKur(); } else if (ekran === 'e-arkadas') A.yonBasla(); Arkadas.yenile(); gorCalis(); };
 window.uyudu = () => { uyanik = false; gorCalis(); };
 window.izinSonucu = () => { anaYenile(); Arkadas.izinGeldi(); if (bekleyenTur && A.izinVar()) { const t = bekleyenTur; bekleyenTur = null; baslat(t); } };
 window.kenarDegisti = () => { const k = String(A.kenarlar()).split(',').map(Number), y = document.documentElement.style; if (k.length === 4 && k.some(x => x > 0)) ['--ust', '--sag', '--altk', '--sol'].forEach((ad, i) => y.setProperty(ad, k[i] + 'px')); requestAnimationFrame(alanOlc); };
@@ -63,19 +63,17 @@ function gorKapat() { gHal = 'kapali'; if (G) G.durdur(); G = null; $('#yukleniy
 function sahneSec(ilk) { if (!canli()) return; G.gercek = !oynatici(); if (ekran === 'e-sayim' && izci) { if (ilk || G.tanitim || G.izci !== izci) G.basla(izci, ilk); } else if (ekran === 'e-ana' && (ilk || !G.tanitim)) G.tanit(ilk); gorCalis(); }
 // yalnız görünürken döner; ana sayfada bir süre dokunulmazsa pil için durur
 function gorCalis() { if (!canli()) return; const s = ekran === 'e-sayim'; (s ? !haritaAcik : ekran === 'e-ana' && performance.now() - bosta < 150000) && uyanik && !document.hidden && $('#kilit').hidden ? G.baslat() : G.durdur(); }
-addEventListener('pointerdown', () => { bosta = performance.now(); gorCalis(); }, true); document.addEventListener('visibilitychange', gorCalis); setInterval(() => { gorCalis(); temaUygula(); if (ekran === 'e-ana') mekkeSaati(); }, 15000);
+addEventListener('pointerdown', () => { bosta = performance.now(); gorCalis(); }, true); document.addEventListener('visibilitychange', gorCalis); setInterval(() => { gorCalis(); temaUygula(); if (ekran === 'e-ana') { mekkeSaati(); kuleIsigi(); } }, 15000);
 // panellerin kapattığı kenarlar (üst, alt, sol, sağ): görüntünün ortası boş alana gelsin
 function alanOlc() {
   const s = ekran === 'e-sayim', e = $(s ? '#sayAlt' : '#anaAlt').getBoundingClientRect(), u = s ? $('#sayUst').getBoundingClientRect() : { bottom: 70 }, H = innerHeight, W = innerWidth, yan = W > H && e.left > W * 0.3, a = yan ? [0, 0, 0, (W - e.left) / W] : [u.bottom / H, Math.max(0, H - e.top) / H, 0, 0];
-  if (G) G.alan = a; if (s) harita.oy = (1 + a[0] - a[1]) / 2;
+  if (G) G.alan = a; const k = document.documentElement.style; if (s) { harita.oy = (1 + a[0] - a[1]) / 2; k.setProperty('--ustAlt', Math.round(u.bottom) + 'px'); } else k.removeProperty('--ustAlt');
 }
 addEventListener('resize', alanOlc);
-// görüntünün saati: denemede seçilen saat, gerçekte Mekke'nin şimdiki saati
-function saatBul(ad) {
-  if (ad === 'simdi' || typeof Gok === 'undefined') return null; const g = Math.floor((Date.now() + 108e5) / 864e5) * 864e5 - 108e5, y = t => Gok.gunes(t).y; if (ad === 'gece') return g + 21.5 * 36e5; let en = -99, ogle = g;
-  for (let t = g + 9 * 36e5; t < g + 15 * 36e5; t += 3e5) if (y(t) > en) { en = y(t); ogle = t; } if (ad === 'ogle') return ogle; const h = ad === 'sabah' ? 14 : 4; let t = ogle; while (y(t) > h) t += ad === 'sabah' ? -3e5 : 3e5; return t;
-}
-function saatUygula() { if (canli()) { G.saatVer(denemeN ? saatBul(gor.saat) : izleme ? izleme.saat() : null); temaUygula(); } }
+// görüntünün saati: gerçekte Mekke'nin şimdiki saati, kayıtta o günkü saat. Deneme seçilen saatten başlayıp ilerler; öğle ve akşam, ezana 14 dakika kala başlar (vakit yürürken girer)
+function saatBul(ad) { const v = Vakit.gun(Date.now()).v; return ad === 'sabah' ? v[1] + 68 * 6e4 : ad === 'ogle' ? v[2] - 14 * 6e4 : ad === 'aksam' ? v[4] - 14 * 6e4 : ad === 'gece' ? v[5] + 2 * 36e5 : Date.now(); }
+const sahneAn = () => denemeN ? denemeN.sahne + denemeN.t : izleme ? izleme.saat() : Date.now();
+function saatUygula() { if (canli()) { G.saatVer(oynatici() ? sahneAn() : null); temaUygula(); kuleIsigi(); } }
 function temaUygula() { let gece; if (gor.tema !== 'oto') gece = gor.tema === 'koyu'; else if (canli()) gece = G.S.h0.gece > 0.45; else { const s = new Date(Date.now() + 108e5).getUTCHours(); gece = s < 6 || s >= 18; } document.body.classList.toggle('koyu', gece); }
 
 // ---------- Ana sayfa ----------
@@ -93,14 +91,14 @@ function anaYenile() {
 // servis başlayana kadar bekler (telefonda birkaç yüz milisaniye sürer)
 function baslayinca(is, n = 0) { if (durumAl().calisiyor) return is(); if (n > 60) { bildir('Sayım başlatılamadı'); return anaYenile(); } setTimeout(() => baslayinca(is, n + 1), 60); }
 const ISLER = {
-  izin: () => A.izinIste(), gps: () => A.gpsAyariAc(), devam: () => { A.devamEt(); baslayinca(() => goster('e-sayim')); }, yarimKapat: () => { A.yarimiKapat(); setTimeout(anaYenile, 200); }, gorAc: () => { if (GUVENLI) location.search = ''; else gorAc(); }, tarayici: () => { gor.tarayiciTamam = true; gorYaz(); anaYenile(); },
+  izin: () => A.izinIste(), gps: () => A.gpsAyariAc(), devam: () => { ezanVer(); A.devamEt(); baslayinca(() => goster('e-sayim')); }, yarimKapat: () => { A.yarimiKapat(); setTimeout(anaYenile, 200); }, gorAc: () => { if (GUVENLI) location.search = ''; else gorAc(); }, tarayici: () => { gor.tarayiciTamam = true; gorYaz(); anaYenile(); },
   sac: () => { if (!oynatici()) A.sacKesildi(); sacTamam = true; if (ekran === 'e-sayim') duaCiz(); else { anaYenile(); bildir('İhramdan çıktın. Allah kabul etsin.', 4000); } }, yasaklar: () => { rehberSec = 'yasaklar'; goster('e-rehber'); },
   sayeGec: () => { A.sayeGec(); setTimeout(sayimYenile, 60); }, geriAl: () => { A.geriAl(); bildir('Tavaf sayımına dönüldü'); setTimeout(sayimYenile, 60); }
 };
 addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (b) ISLER[b.dataset.is](); }); $$('[data-basla]').forEach(b => b.onclick = () => baslat(b.dataset.basla));
 async function baslat(tur) {
   const d = durumAl(); if (d.calisiyor) return goster('e-sayim'); if (!A.izinVar()) { bekleyenTur = tur; A.izinIste(); return anaYenile(); } if (d.gpsAcik === false) { anaYenile(); return bildir('Telefonun konumu kapalı'); }
-  if (d.yarim && !await soru('Yarım kalan sayım var', `${AD[d.yarim.tur]} ${d.yarim.savt}/7 olarak kaydedilip yenisi başlatılsın mı?`, [['Yenisini başlat', 1, 'altin'], ['Vazgeç', 0]])) return; if (TARAYICI && !await Tarayici.basla()) return; A.basla(tur, false); baslayinca(() => goster('e-sayim'));
+  if (d.yarim && !await soru('Yarım kalan sayım var', `${AD[d.yarim.tur]} ${d.yarim.savt}/7 olarak kaydedilip yenisi başlatılsın mı?`, [['Yenisini başlat', 1, 'altin'], ['Vazgeç', 0]])) return; if (TARAYICI && !await Tarayici.basla()) return; ezanVer(); A.basla(tur, false); baslayinca(() => goster('e-sayim'));
 }
 
 // ---------- Sayım ekranı ----------
@@ -122,7 +120,8 @@ function sayimYenile() {
   const yeniSayim = d.baslangic !== sBas; if (yeniSayim) sayimYeni(d); const yeni = kaynak.noktalar(iz.length), hiz = oynatici() ? oynatici().hiz : 1; for (const p of yeni) iz.push(p); for (const p of yeni.slice(-150)) izci.olcum(p[0], p[1], p[2], p[3], hiz);
   izci.sayac(d.savt, d.basladi); if (yeni.length > 40 || !G || !G.calisiyor) izci.konumla(); if (yeniSayim) sahneSec(); sd = d;
   if (!yeniSayim && d.savt > o.savt && d.savt <= 7) { if (d.supheli) olay(`Sayaçta ${d.savt} şavt`, 'Arada durmuştu, şavtını kontrol et'); else if (d.savt === 7) { olay(d.tur === 'say' ? "Sa'yin tamamlandı" : 'Tavafın tamamlandı', 'Allah kabul etsin'); if (gor.cekmece === 'kapali') cekmeceAyarla('yarim'); } else olay(`${d.savt}. şavt tamamlandı`); }
-  ustYaz(d); kilitYaz(d); if (d.supheli && !oynatici() && !soru.kapat && $('#kilit').hidden && performance.now() > sorSonra) savtSor(d); duaYenile(); if (haritaAcik) { const s = iz[iz.length - 1]; if (harita.takip && s) harita.ortala(s[1], s[2]); else harita.ciz(); }
+  if (oynatici() && canli()) { G.S.sabitSaat = sahneAn(); temaUygula(); }
+  ustYaz(d); kilitYaz(d); try { vakitYaz(); } catch (e) { console.error(e); } if (d.supheli && !oynatici() && !soru.kapat && $('#kilit').hidden && performance.now() > sorSonra) savtSor(d); duaYenile(); if (haritaAcik) { const s = iz[iz.length - 1]; if (harita.takip && s) harita.ortala(s[1], s[2]); else harita.ciz(); }
 }
 function ustYaz(d) {
   const say = d.tur === 'say', savt = d.savt || 0, bit = savt >= 7, h = d.hassasiyet, g = $('#gpsEtiket'), y = Math.round((d.ilerleme || 0) * 100), yok = h == null || h < 0, uzak = izci.uzak && !d.basladi, oy = oynatici();
@@ -150,6 +149,29 @@ $('#uyariYazi').onclick = () => { const d = durumAl(); if (oynatici()) return; i
 $('#btnArti').onclick = () => { A.elle(1); sayimYenile(); bildir('1 şavt eklendi'); }; $('#btnEksi').onclick = () => { A.elle(-1); sayimYenile(); bildir('1 şavt çıkarıldı'); };
 $('#btnHiza').onclick = async () => { const say = sd.tur === 'say'; if (await soru(say ? 'Tepede misin?' : 'Hizada mısın?', say ? 'Safâ ya da Merve tepesindeysen sayım buradan sürer.' : 'Hacerülesved hizasındaysan şavt tam buradan başlatılır.', [['Evet, buradayım', 1, 'altin'], ['Vazgeç', 0]])) { A.buradanBasla(); sayimYenile(); } };
 $('#btnBitir').onclick = async () => { const s = sd.savt || 0; if (s < 7 && !await soru(`${s} şavt sayıldı`, "Sayım 7'ye ulaşmadı. Yine de bitirip kaydedeyim mi?", [['Saymaya devam et', 0, 'altin'], ['Bitir ve kaydet', 1, 'tehlike']])) return; A.bitir(); setTimeout(sayimYenile, 400); };
+
+// ---------- Mekke'nin sıradaki ezanı. Sayaçtan yalnız okur, sayıma hiçbir şey yazmaz ----------
+let vakitAcik = false, vakitHal = null, vakitBoy = 0; const metin = (s, y) => { const e = $(s); if (e && e.textContent !== y) e.textContent = y; };
+// ezan yaklaşınca haber verecek olan arka plan servisidir (tarayıcıda sahte.js); vakitler ona buradan gider
+function ezanVer() { try { A.ezanlar(Vakit.ezanlar(Date.now(), 12).map(e => `${e.t}=${e.ad}`).join(';')); } catch (e) { console.error(e); } }      // haber verilemese de sayım başlasın
+// ezan okunurken saat kulesinin ışıkları yanar (ilk 5 dakika)
+function kuleIsigi(v = Vakit.satir(sahneAn())) { if (canli()) G.S.ezan = v.hal === 'girdi' && v.gecen < 3e5 ? 1 : 0; }
+// bitmiş şavtların süresine göre ezan kaçıncı şavta denk gelir?
+function ezanSavt(kalan) {
+  const n = sd.savt, f = sd.ilerleme || 0, z = [], L = []; if (!sd.basladi || sd.supheli || !(n >= 1 && n < 7)) return ''; for (const p of iz) if (z[p[4]] === undefined) z[p[4]] = p[0];
+  // şavtı elle düzeltince arada ölçülmemiş şavtlar kalır: yalnız iki ucu da bilinenlerin ortancası alınır (namaz molası verilen şavt da böylece tahmini bozmaz)
+  for (let i = 1; i < n; i++) if (z[i] && z[i + 1]) L.push(z[i + 1] - z[i]); const tur = L.length ? L.sort((a, b) => a - b)[(L.length - 1) >> 1] : n === 1 && z[1] && f > 0.35 ? (iz[iz.length - 1][0] - z[1]) / f : 0; if (!(tur > 9e4 && tur < 24e5)) return '';
+  const v = n + f + kalan / tur, ad = sd.tur === 'say' ? "sa'yin" : 'tavafın'; return v > 7.3 ? `Bu hızla ${ad} ezandan önce biter` : v > 6.8 ? `Bu hızla ${ad} ezana yakın biter` : `Bu hızla ezan ${Math.floor(v) + 1}. şavtta okunur`;
+}
+const kerahatYazi = () => izleme ? 'Kerahat vaktiyse çıkmasını bekle.' : Vakit.kerahat(sahneAn()) || 'Şimdi kerahat vakti değil.';
+function vakitYaz() {
+  const t = sahneAn(), v = Vakit.satir(t), girdi = v.hal === 'girdi', e = $('#vakit'); kuleIsigi(v); e.hidden = !!izleme; $('#vakitler').hidden = !vakitAcik || !!izleme; if (izleme) return; metin('#kerahat', kerahatYazi());
+  const alt = girdi ? ((sd.savt || 0) < 7 ? 'Ara verirsen kaldığın yerden sürdürebilirsin' : '') : v.kalan < 18e5 || vakitAcik ? ezanSavt(v.kalan) : ''; metin('#vakitAd', v.yazi); metin('#vakitSaat', (v.yazi.length > 22 ? '' : 'Mekke ') + Vakit.saat(v.t)); metin('#vakitAlt', alt); $('#vakitAlt').hidden = !alt; metin('#kilitVakit', `${v.yazi} (${Vakit.saat(v.t)})`); $('#kilitVakit').className = v.hal;
+  if (v.hal !== vakitHal) { e.className = 'vakit ' + v.hal; if (vakitHal !== null && v.hal) e.animate([{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], { duration: 1600, iterations: 2, easing: 'ease-in-out' }); vakitHal = v.hal; }
+  if (vakitAcik) { const g = Vakit.gun(v.t), h = g.v.map((x, i) => `<span class="${x === v.t ? 'sira' : x < t ? 'gecti' : ''}">${i === 2 && g.cuma ? 'Cuma' : Vakit.AD[i]}<b>${Vakit.saat(x)}</b></span>`).join('') + `<p>Mekke, ${new Date(v.t).toLocaleDateString('tr-TR', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', weekday: 'long' })}. Ümmü'l-Kurâ takvimine göre telefonunda hesaplanır.</p>`, k = $('#vakitler'); if (k.dataset.h !== h) { k.dataset.h = h; k.innerHTML = h; } }
+  const boy = $('#sayUst').offsetHeight; if (boy !== vakitBoy) { vakitBoy = boy; alanOlc(); }
+}
+$('#vakit').onclick = () => { vakitAcik = !vakitAcik; $('#vakit').setAttribute('aria-expanded', vakitAcik); vakitYaz(); };
 
 // ---------- Bakış yönü ----------
 const BAKIS = { kabe: ['Kâbe', "Kâbe'ye bakıyor"], yol: ['Yol', 'Yürüdüğün yöne bakıyor'], telefon: ['Telefon', 'Telefonu çevirdiğin yöne bakıyor'] };
@@ -180,7 +202,7 @@ function duaCiz() {
   D.innerHTML = (dk.elle ? '' : bittiHtml(id)) + bolumHtml(b) + (id === 'makam' && !dk.elle ? bolumHtml(DUA.tavaf.zemzem) : ''); D.scrollTop = 0; D.animate([{ opacity: 0 }, { opacity: 1 }], 260);
 }
 function bittiHtml(id) {
-  if (id === 'makam') return `<div class="bitti"><h3>Tavafın tamamlandı</h3><ol><li>Omzunu ört, iki rekât tavaf namazı kıl. Kerahat vaktiyse çıkmasını bekle.</li><li>Zemzem iç, dua et.</li><li>Umredeysen Safâ'ya geç. ${ayar.otoSay === false ? 'Oraya varınca düğmeye bas.' : "Orada durunca sa'y sayımı kendiliğinden başlar."}</li></ol>${izleme ? '' : `<button class="dugme altin tam" data-is="sayeGec">Sa'y sayımına geç</button>`}</div>`;
+  if (id === 'makam') return `<div class="bitti"><h3>Tavafın tamamlandı</h3><ol><li>Omzunu ört, iki rekât tavaf namazı kıl. <span id="kerahat">${kerahatYazi()}</span></li><li>Zemzem iç, dua et.</li><li>Umredeysen Safâ'ya geç. ${ayar.otoSay === false ? 'Oraya varınca düğmeye bas.' : "Orada durunca sa'y sayımı kendiliğinden başlar."}</li></ol>${izleme ? '' : `<button class="dugme altin tam" data-is="sayeGec">Sa'y sayımına geç</button>`}</div>`;
   if (id !== 'son') return ''; if (sacTamam) return '<div class="bitti"><h3>İhramdan çıktın</h3><p>Umren tamamlandı. Allah kabul etsin.</p></div>';
   return `<div class="bitti"><h3>Şimdi saçını kes</h3><p>Umredeysen Harem bölgesinden çıkmadan saçını tıraş et ya da en az dörtte birinden parmak ucu kadar kısalt. Kadınlar ucundan parmak ucu kadar keser. O zamana kadar ihram yasakları sürer.</p><div class="yan"><button class="dugme altin" data-is="sac">Kestirdim</button><button class="dugme" data-is="yasaklar">Yasakları gör</button></div></div>`;
 }
@@ -207,7 +229,7 @@ function denemeGoster() { $$('#saatler button').forEach(b => { b.classList.toggl
 function denemeBasla(tur, kotu, hiz = 1) {
   if (durumAl().calisiyor) { bildir('Önce süren sayımı bitir'); return goster('e-sayim'); } A.basla(tur === 'say' ? 'say' : 'tavaf', true);
   baslayinca(() => {
-    const D = denemeN = new Deneme(tur, kotu); sBas = null; sd = {}; let son = performance.now(); hizSec(hiz); $('#btnDuraklat').textContent = 'Duraklat'; saatUygula(); goster('e-sayim'); if (gor.dost) Arkadas.ornekBasla(tur, kotu);
+    const D = denemeN = new Deneme(tur, kotu); D.sahne = saatBul(gor.saat) - D.t; sBas = null; sd = {}; let son = performance.now(); hizSec(hiz); $('#btnDuraklat').textContent = 'Duraklat'; saatUygula(); goster('e-sayim'); if (gor.dost) Arkadas.ornekBasla(tur, kotu);
     D.z = setInterval(() => { const t = performance.now(), ms = Math.min(1500, t - son); son = t; if (!uyanik || document.hidden || soru.kapat) return; D.ilerle(ms, (z, la, lo, h) => A.simule(z, la, lo, h)); if (!D.dur) Arkadas.ornekIlerle(ms, D.hiz); if (D.bitti && !D.haber) { D.haber = true; bildir('Deneme bitti', 4000); } }, 50);
   });
 }
@@ -271,4 +293,4 @@ $('#gKisi').onchange = e => { gor.kisi = e.target.checked; gorYaz(); if (canli()
 $('#btnDene').onclick = () => { A.sesDene(); bildir('Seçtiğin uyarılar deneniyor'); }; $('#btnUygulamaAyar').onclick = () => A.ayarlariAc(); $('#btnUygulamaAyar').hidden = TARAYICI;
 
 // ---------- Açılış ----------
-document.documentElement.style.setProperty('--boy', gor.boy); Yer.hazirla(); window.kenarDegisti(); temaUygula(); cekmeceAyarla(gor.cekmece === 'tam' ? 'yarim' : gor.cekmece); $('#grupTarayici').hidden = !TARAYICI; if (TARAYICI) Tarayici.kur(); goster(durumAl().calisiyor ? 'e-sayim' : 'e-ana'); Arkadas.kur(); gorAc();
+document.documentElement.style.setProperty('--boy', gor.boy); Yer.hazirla(); window.kenarDegisti(); temaUygula(); cekmeceAyarla(gor.cekmece === 'tam' ? 'yarim' : gor.cekmece); $('#grupTarayici').hidden = !TARAYICI; if (TARAYICI) Tarayici.kur(); ezanVer(); goster(durumAl().calisiyor ? 'e-sayim' : 'e-ana'); Arkadas.kur(); gorAc();

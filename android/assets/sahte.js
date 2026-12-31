@@ -270,11 +270,13 @@ const SahteSayac = (() => {
   setInterval(() => {
     if (!aktif || deneme || document.hidden) return; const t = Date.now(); if (t - sonCevap > 30000) dinle(true);      // konum gelmez olduysa yeniden iste
     if (!kayip && !aktif.supheli && t - dinleBas > 45000 && aktif.kesik(t)) { kayip = true; haberVer('Konum gelmiyor, sayamıyorum. Gelene kadar şavtını sen say.'); }
+    ezanaBak(t);
   }, 5000);
 
   // ---- haber: ses, zil, titreşim ----
-  const SIRA = ['', 'Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci', 'Altıncı', 'Yedinci', 'Sekizinci', 'Dokuzuncu']; let sonSoz = null, zilAg = null;
+  const SIRA = ['', 'Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci', 'Altıncı', 'Yedinci', 'Sekizinci', 'Dokuzuncu']; let sonSoz = null, zilAg = null, sozAn = 0;
   function ses(metin) {
+    sozAn = Date.now();
     if (!ayarlar().sesli) return; try { const S = speechSynthesis; if (sonSoz && (S.speaking || S.pending)) S.cancel(); if (S.paused) S.resume(); const u = sonSoz = new SpeechSynthesisUtterance(metin.replace(/şavt/g, 'şaft').replace(/Sa'y/g, 'Say').replace(/Safâ/g, 'Safa')); u.lang = 'tr-TR'; S.speak(u); } catch (e) { /* ses yok */ }
   }
   function zilHazirla() { if (!ayarlar().zil || zilAg) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; zilAg = new (window.AudioContext || window.webkitAudioContext)(); zilAg.resume().catch(() => { }); } catch (e) { zilAg = null; } }
@@ -282,6 +284,12 @@ const SahteSayac = (() => {
     if (!ayarlar().zil || !zilAg) return; try { const t = zilAg.currentTime; for (const [f, g, s] of [[880, 0.24, 1.7], [1318, 0.11, 1.2], [2637, 0.04, 0.6]]) { const o = zilAg.createOscillator(), k = zilAg.createGain(); o.frequency.value = f; k.gain.setValueAtTime(1e-4, t); k.gain.exponentialRampToValueAtTime(g, t + 0.02); k.gain.exponentialRampToValueAtTime(1e-4, t + s); o.connect(k); k.connect(zilAg.destination); o.start(t); o.stop(t + s); } } catch (e) { /* ses yok */ }
   }
   function haberVer(metin) { if (ayarlar().titresim && navigator.vibrate) navigator.vibrate([250, 120, 250]); zil(); ses(metin); }
+  // Mekke ezanına 10 dakika kala bir kez, kısa haber. Vakitleri sayfa hesaplayıp verir; sayıma dokunmaz. Şavt duyurusu önceliklidir: az önce bir söz söylendiyse ya da şavt bitmek üzereyse bekler
+  let ezanlar = [];
+  function ezanaBak(t) {
+    const e = ezanlar.find(x => x[0] > t), k = e ? e[0] - t : 0, d = depo(); if (!e || k >= 66e4 || k < 12e4 || d.ezan === e[0] || Math.abs(t - sozAn) < 12000 || (k > 48e4 && aktif.savt < 7 && aktif.ilerleme > 0.94)) return;
+    d.ezan = e[0]; yaz(d); if (ayarlar().titresim && navigator.vibrate) navigator.vibrate([120, 160, 120]); zil(); ses(`${e[1]} ezanına ${Math.floor(k / 6e4)} dakika var.`);
+  }
   // iPhone ilk sesi yalnız dokunma sırasında açar: ilk dokunuşta sessiz bir söz söylenir
   addEventListener('click', () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) { /* ses yok */ } }, { once: true, capture: true });
 
@@ -343,6 +351,7 @@ const SahteSayac = (() => {
     buradanBasla() { if (!aktif) return; const tamam = aktif.savt >= 7 && !aktif.supheli; aktif.buradanBasla(); if (!tamam) sacYaz(); surenYaz(); },
     // kesintiden sonra kullanıcının söylediği şavt (1: birinci şavtta … 8: yedisi bitti; 0: henüz başlamadı). gecti: hizanın dibindeyse 1 geçti, 2 geçmedi; 0 sorulmadı
     savtSec(n, gecti) { if (!aktif) return; if (n > 0) aktif.savtKur(n, gecti); else aktif.supheliSil(); sacYaz(); surenYaz(); },
+    ezanlar(l) { ezanlar = l.split(';').map(x => { const [t, ad] = x.split('='); return [+t, ad]; }); },
     simule(t, la, lo, h) { if (aktif && deneme) konumGeldi(t, la, lo, h); },
     ayarlar() { return JSON.stringify(ayarlar()); },
     ayarKaydet(j) { const d = depo(); d.ayar = JSON.parse(j); yaz(d); },
@@ -361,7 +370,7 @@ const SahteSayac = (() => {
     yonDur() { yonAcik = false; yonDeger = ''; yonDinle(); },
     yon() { return yonDeger; },
     bellek() { return (navigator.deviceMemory || 4) * 1024; },
-    surum() { return '2.3, tarayıcı'; },
+    surum() { return '2.4, tarayıcı'; },
   };
   ilkSurdur();
 })();

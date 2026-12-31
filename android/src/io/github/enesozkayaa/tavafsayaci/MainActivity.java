@@ -248,6 +248,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         @JavascriptInterface public void yarimiKapat() { getSharedPreferences("ayar", MODE_PRIVATE).edit().remove("suruyor").apply(); }
 
+        /** Sayfanın hesapladığı Mekke ezan vakitleri; servis ekran kapalıyken de buradan okur. */
+        @JavascriptInterface public void ezanlar(String liste) { getSharedPreferences("ayar", MODE_PRIVATE).edit().putString("ezanlar", liste).apply(); }
+
         @JavascriptInterface public void sayeGec() { final TakipServisi t = TakipServisi.ornek; if (t != null) ana.post(t::sayeGec); }
         @JavascriptInterface public void geriAl() { final TakipServisi t = TakipServisi.ornek; if (t != null) ana.post(t::geriAl); }
 

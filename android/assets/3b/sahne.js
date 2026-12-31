@@ -18,7 +18,7 @@ class Sahne {
     this.sec = { taban: '3b/', kalite: 'orta', ...sec };
     this.m = new Motor(tuval, sec); this.tuval = tuval;
     this.kam = { x: 22, y: 1.65, z: 0, yon: 0, egim: 6, fov: 0, kay: 0 };
-    this.zaman = 0; this.saatFark = 0; this.sabitSaat = null; this.ruzgar = 0.55; this.islak = 0; this.yer = 'mataf'; this.poz = 0; this.yesil = 0; this.kesit = [0, 0];
+    this.zaman = 0; this.saatFark = 0; this.sabitSaat = null; this.ruzgar = 0.55; this.islak = 0; this.yer = 'mataf'; this.poz = 0; this.yesil = 0; this.ezan = 0; this.kesit = [0, 0];
     this.kalabalik = null; this.kuslar = null; this.olcekK = 1; this.kaliteAyarla(this.sec.kalite, true);
   }
   get Q() { return KALITE[this.kalite]; }
@@ -88,7 +88,12 @@ class Sahne {
   // ---------- Gün ışığı: Mekke'nin o anki saati ----------
   simdi() { return this.sabitSaat != null ? this.sabitSaat : Date.now() + this.saatFark; }
   gokYenile(zorla) {
-    const t = this.simdi(); if (!zorla && Math.abs(t - (this.gokT || 0)) < 45000) return; this.gokT = t; const m = this.m, gl = m.gl, h = this.h0 = Gok.hesapla(t), g = h.gece, L = new Float32Array(24), k = (i, r, s) => L.set([r[0] * s, r[1] * s, r[2] * s], i * 3), d = new Date(t + 108e5), sa = d.getUTCHours() % 12 + d.getUTCMinutes() / 60; this.saat = [sa / 12 * 2 * Math.PI, d.getUTCMinutes() / 60 * 2 * Math.PI]; this.lamba = L; this.g0T = 0;
+    const t = this.simdi(), f = Math.abs(t - (this.gokT || 0)); if (zorla || f > 6e5) { this.gokIs = null; this.gokT = t; return this.gokKur(t, Gok.hesapla(t), zorla); }
+    // saat ilerledikçe ışık yenilenir; hesap karelere bölünür, yürüyüş takılmaz
+    if (!this.gokIs) { if (f < 45000) return; this.gokT = t; this.gokIs = Gok.adimla(t); } const bas = performance.now(); let a; do a = this.gokIs.next(); while (!a.done && performance.now() - bas < 3); if (a.done) { this.gokIs = null; this.gokKur(this.gokT, a.value); }
+  }
+  gokKur(t, h, zorla) {
+    const m = this.m, gl = m.gl, g = h.gece, L = new Float32Array(24), k = (i, r, s) => L.set([r[0] * s, r[1] * s, r[2] * s], i * 3), d = new Date(t + 108e5); this.h0 = h; const sa = d.getUTCHours() % 12 + d.getUTCMinutes() / 60; this.saat = [sa / 12 * 2 * Math.PI, d.getUTCMinutes() / 60 * 2 * Math.PI]; this.lamba = L; this.g0T = 0;
     if (this.yer === 'mesa') { this.mesaIsik(h, k); if (!this.poz || zorla) this.poz = h.poz; return; }
     gl.bindTexture(gl.TEXTURE_2D, this.d.gok.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 96, 48, gl.RGBA, gl.FLOAT, h.gok); this.cevreYaz(h.cevre);
     k(0, [1, 0.86, 0.62], 0.125); k(1, [1, 0.93, 0.80], 0.9); k(2, [1, 0.74, 0.42], 0.75); k(3, [1, 0.97, 0.92], 0.05 + 42 * g); k(4, [0.35, 1, 0.55], 0.02 + 0.30 * g); k(5, [0.72, 1, 0.80], 0.004 + 0.10 * g); k(6, [1, 0.95, 0.9], 0.055 * g); k(7, [1, 0.80, 0.52], 0.030 * g);
@@ -129,7 +134,7 @@ class Sahne {
     if (this.kalabalik) this.kalabalik.ciz(this, VP, O, yansi);
     if (this.yer === 'mesa') { const b = this.b; m.kullan(this.p.mesa, O, { uVP: VP, tMal: this.d.mal, tKis: this.d.yazi, uLamba: this.lamba, uSaat: this.saat, uYesil: this.yesil, uKesit: this.kesit }); m.ciz(b.goz); m.ciz(b.gozU); m.ciz(b.orta); m.ciz(b.yesil); m.ciz(b.levha); m.ciz(b.safa); m.ciz(b.merve); gl.disable(gl.CULL_FACE); return; }
     m.kullan(this.p.kisve, O, { uVP: VP, uRuzgar: this.ruzgar, tKis: this.d.kis, tDok: this.d.dok, uL: Mataf.DUVAR.map(d => d.L) }); gl.disable(gl.CULL_FACE); m.ciz(a.kisve); gl.enable(gl.CULL_FACE);
-    m.kullan(this.p.dunya, O, { uVP: VP, tMal: this.d.mal, tKis: this.d.kis, uLamba: this.lamba, uSaat: this.saat, uYesil: 0, uKesit: [0, 0] });
+    m.kullan(this.p.dunya, O, { uVP: VP, tMal: this.d.mal, tKis: this.d.kis, uLamba: this.lamba, uSaat: this.saat, uYesil: 0, uKesit: [0, 0], uEzan: this.ezan * (1.3 + 2.2 * this.h0.gece) / this.poz });
     m.ciz(a.kabe); if (this.gorunur(-6, 1, -8, 9)) m.ciz(a.hatim); if (!yansi || this.gorunur(14.7, 1, -10.5, 3)) m.ciz(a.makam); m.ciz(a.revak); m.ciz(a.koseler); m.ciz(a.binaA); m.ciz(a.binaB); m.ciz(a.minare); if (!yansi || this.Q.yansima > 0.4) m.ciz(a.uzak);
     if (this.kuslar && !yansi) this.kuslar.ciz(this, VP, O); gl.disable(gl.CULL_FACE);
   }
